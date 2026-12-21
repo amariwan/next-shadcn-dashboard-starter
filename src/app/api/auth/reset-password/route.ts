@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
 import { getOrgPrisma } from '@/lib/auth/organization';
+import { getAppUrl } from '@/lib/app-url';
 import { compare } from 'bcryptjs';
 
 const forgotSchema = z.object({
@@ -63,7 +64,7 @@ async function handleForgotPassword(request: NextRequest) {
     }
   });
 
-  const resetUrl = `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/auth/reset-password/${token}`;
+  const resetUrl = `${getAppUrl()}/auth/reset-password/${token}`;
 
   // In development, log the reset URL. In production, send via email provider.
   console.warn(`[Password Reset] ${user.email}: ${resetUrl}`);

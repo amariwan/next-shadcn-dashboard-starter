@@ -2,9 +2,10 @@ import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
-// `localhost` (not 127.0.0.1): Auth.js derives cookie hosts from the request
-// origin, and mixing the two hosts loses the CSRF cookie.
-const baseURL = `http://localhost:${PORT}`;
+// 127.0.0.1 (not localhost): WebKit resolves localhost to ::1 while `next start`
+// listens on IPv4. AUTH_URL/NEXTAUTH_URL are pinned to the same origin below,
+// so Auth.js cookie hosts always match the browser origin.
+const baseURL = `http://127.0.0.1:${PORT}`;
 
 // Browser tests mutate data (sessions, organizations), so they always run
 // against a disposable copy of the seeded SQLite database - never the
@@ -51,7 +52,7 @@ export default defineConfig({
     // Default to the production build: deterministic, identical to what ships,
     // and the only mode where the full authenticated suite is reliable.
     // E2E_DEV=1 is the fast opt-in for smoke tests during development.
-    command: `E2E_DATABASE_FILE='${E2E_DATABASE_FILE}' bun scripts/prepare-e2e-db.mjs && DATABASE_URL='${DATABASE_URL}' AUTH_URL='${baseURL}' NEXTAUTH_URL='${baseURL}' AUTH_TRUST_HOST=true ${
+    command: `bun scripts/prepare-e2e-db.mjs '${E2E_DATABASE_FILE}' && DATABASE_URL='${DATABASE_URL}' AUTH_URL='${baseURL}' NEXTAUTH_URL='${baseURL}' AUTH_TRUST_HOST=true ${
       process.env.E2E_DEV ? `bun run dev -- --port ${PORT}` : `bun run start -- --port ${PORT}`
     }`,
     env: { DATABASE_URL, NEXT_PUBLIC_SENTRY_DISABLED: 'true' },

@@ -3,7 +3,7 @@ import type { Session } from 'next-auth';
 import type { Organization, OrganizationMembership } from '@prisma/client';
 import { auth } from '@/lib/auth';
 import { getOrgPrisma, type OrgRole } from '@/lib/auth/organization';
-import { hasOrgPermission, type OrgPermission } from '@/lib/auth/rbac';
+import { hasOrgPermission, roleAtLeast, type OrgPermission } from '@/lib/auth/rbac';
 
 export function err(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
@@ -24,17 +24,6 @@ export async function getSessionOr401(): Promise<Session | NextResponse> {
   } catch {
     return err('Unauthorized', 401);
   }
-}
-
-const RANK: Record<OrgRole, number> = { member: 0, admin: 1, owner: 2 };
-
-export function roleAtLeast(role: string, minimum: OrgRole): boolean {
-  if (!isValidOrgRole(role)) return false;
-  return RANK[role] >= RANK[minimum];
-}
-
-export function isValidOrgRole(role: unknown): role is OrgRole {
-  return role === 'owner' || role === 'admin' || role === 'member';
 }
 
 /**

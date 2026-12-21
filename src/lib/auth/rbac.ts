@@ -1,6 +1,8 @@
 export const ORG_ROLES = ['owner', 'admin', 'member'] as const;
 export type OrgRole = (typeof ORG_ROLES)[number];
 
+export const ORG_ROLE_RANK: Record<OrgRole, number> = { member: 0, admin: 1, owner: 2 };
+
 export const SYSTEM_ROLES = ['admin', 'user'] as const;
 export type SystemRole = (typeof SYSTEM_ROLES)[number];
 
@@ -78,6 +80,12 @@ export type MembershipWithOrg = {
  */
 export function isOrgRole(role: string): role is OrgRole {
   return (ORG_ROLES as readonly string[]).includes(role);
+}
+
+export function roleAtLeast(role: string | null | undefined, minimum: OrgRole): boolean {
+  return (
+    typeof role === 'string' && isOrgRole(role) && ORG_ROLE_RANK[role] >= ORG_ROLE_RANK[minimum]
+  );
 }
 
 export function isSystemRole(role: string): role is SystemRole {

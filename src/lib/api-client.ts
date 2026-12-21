@@ -1,15 +1,12 @@
 import type { z } from 'zod';
 
+import { getAppUrl } from './app-url';
+
 function getBaseUrl(): string {
   if (typeof window !== 'undefined') {
     return '/api';
   }
-  const host =
-    process.env.NEXTAUTH_URL ||
-    (process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : `http://localhost:${process.env.PORT || 3000}`);
-  return `${host}/api`;
+  return `${getAppUrl()}/api`;
 }
 
 export async function apiClient<T>(

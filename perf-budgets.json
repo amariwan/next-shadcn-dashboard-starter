@@ -1,10 +1,12 @@
 {
-  "$comment": "Laboratory budgets for the production build, calibrated from real Chromium network requests (scripts/measure-network.mjs) with ~10% headroom. These are NOT field Core Web Vitals and do not include real-user INP. Dashboard routes are provisional: they require authentication to measure.",
+  "$comment": "Single source of truth for measured routes and their laboratory budgets. Calibrated from real Chromium network requests against the production build with ~10% headroom. These are NOT field Core Web Vitals and do not include real-user INP. auth=true routes require the authenticated suite.",
   "interactions": {
     "commandPaletteMs": 250
   },
   "routes": {
     "/": {
+      "pageKey": "/[locale]/page",
+      "auth": false,
       "jsBytes": 500000,
       "cssBytes": 40000,
       "lcpMs": 2500,
@@ -12,6 +14,8 @@
       "tbtMs": 300
     },
     "/about": {
+      "pageKey": "/[locale]/about/page",
+      "auth": false,
       "jsBytes": 455000,
       "cssBytes": 40000,
       "lcpMs": 2500,
@@ -19,6 +23,8 @@
       "tbtMs": 300
     },
     "/auth/sign-in": {
+      "pageKey": "/[locale]/auth/sign-in/[[...sign-in]]/page",
+      "auth": false,
       "jsBytes": 500000,
       "cssBytes": 40000,
       "lcpMs": 2500,
@@ -26,6 +32,8 @@
       "tbtMs": 300
     },
     "/dashboard": {
+      "pageKey": "/[locale]/dashboard/page",
+      "auth": true,
       "jsBytes": 835000,
       "cssBytes": 40000,
       "lcpMs": 2500,
@@ -33,6 +41,8 @@
       "tbtMs": 300
     },
     "/dashboard/forms": {
+      "pageKey": "/[locale]/dashboard/forms/page",
+      "auth": true,
       "jsBytes": 925000,
       "cssBytes": 40000,
       "lcpMs": 2500,
@@ -40,6 +50,8 @@
       "tbtMs": 300
     },
     "/dashboard/users": {
+      "pageKey": "/[locale]/dashboard/users/page",
+      "auth": true,
       "jsBytes": 1110000,
       "cssBytes": 40000,
       "lcpMs": 2500,

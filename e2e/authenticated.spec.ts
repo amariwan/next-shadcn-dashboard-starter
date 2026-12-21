@@ -1,34 +1,24 @@
 import { z } from 'zod';
-import { expect, test, type Page } from '@playwright/test';
-
-const ADMIN = {
-  email: process.env.E2E_EMAIL ?? 'admin@example.com',
-  password: process.env.E2E_PASSWORD ?? 'admin123'
-};
-
-const TOGGLE_SHORTCUT = process.platform === 'darwin' ? 'Meta+k' : 'Control+k';
-
-async function signIn(page: Page, email = ADMIN.email, password = ADMIN.password) {
-  await page.goto('/auth/sign-in');
-  await page.waitForLoadState('networkidle');
-  const emailInput = page.getByLabel('Email');
-  const passwordInput = page.getByLabel('Password');
-  await emailInput.fill(email);
-  await passwordInput.fill(password);
-  await expect(emailInput).toHaveValue(email);
-  await expect(passwordInput).toHaveValue(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect.poll(() => page.url(), { timeout: 60_000 }).toContain('/dashboard/');
-}
+import { expect, test } from '@playwright/test';
+import {
+  API,
+  NO_MATCHING_USER,
+  ROUTES,
+  SECOND_TENANT_NAME,
+  USERS_SEARCH_PLACEHOLDER,
+  organizationApi,
+  uniqueOrgName
+} from './support/app';
+import { ADMIN, TOGGLE_SHORTCUT, signIn } from './support/auth';
 
 test.describe('authentication', () => {
   test('protected route redirects unauthenticated visitors to sign-in', async ({ page }) => {
-    await page.goto('/dashboard/overview');
+    await page.goto(ROUTES.dashboardOverview);
     await expect(page).toHaveURL(/\/auth\/sign-in/);
   });
 
   test('invalid credentials are rejected', async ({ page }) => {
-    await page.goto('/auth/sign-in');
+    await page.goto(ROUTES.signIn);
     await page.getByLabel('Email').fill(ADMIN.email);
     await page.getByLabel('Password').fill('not-the-password');
     await page.getByRole('button', { name: 'Sign In' }).click();
@@ -56,14 +46,14 @@ test.describe('authentication', () => {
         { timeout: 15_000 }
       )
       .toBe(false);
-    await page.goto('/dashboard/overview');
+    await page.goto(ROUTES.dashboardOverview);
     await expect(page).toHaveURL(/\/auth\/sign-in/);
   });
 });
 
 test.describe('authorization', () => {
   test('unauthenticated API requests are rejected with 401', async ({ request }) => {
-    for (const endpoint of ['/api/organizations', '/api/audit-logs', '/api/dashboard/metrics']) {
+    for (const endpoint of [API.organizations, API.auditLogs, API.dashboardMetrics]) {
       const response = await request.get(endpoint);
       expect(response.status(), endpoint).toBe(401);
     }
@@ -71,15 +61,15 @@ test.describe('authorization', () => {
 
   test('authenticated admin can read protected APIs', async ({ page }) => {
     await signIn(page);
-    const organizations = await page.request.get('/api/organizations');
+    const organizations = await page.request.get(API.organizations);
     expect(organizations.status()).toBe(200);
-    const metrics = await page.request.get('/api/dashboard/metrics');
+    const metrics = await page.request.get(API.dashboardMetrics);
     expect(metrics.status()).toBe(200);
   });
 
   test('admin can reach the audit log route', async ({ page }) => {
     await signIn(page);
-    await page.goto('/dashboard/audit-log');
+    await page.goto(ROUTES.dashboardAuditLog);
     await expect(page).toHaveURL(/\/dashboard\/audit-log/);
     await expect(page.getByRole('heading').first()).toBeVisible();
   });
@@ -88,7 +78,7 @@ test.describe('authorization', () => {
 test.describe('critical workflows', () => {
   test('user directory renders its data table', async ({ page }) => {
     await signIn(page);
-    await page.goto('/dashboard/users');
+    await page.goto(ROUTES.dashboardUsers);
     await expect(page.getByRole('table')).toBeVisible();
   });
 
@@ -109,8 +99,9 @@ test.describe('security regression', () => {
     browser
   }) => {
     await signIn(page);
-    const created = await page.request.post('/api/organizations', {
-      data: { name: 'security-check' }
+    const tenantOrgName = uniqueOrgName('security-check');
+    const created = await page.request.post(API.organizations, {
+      data: { name: tenantOrgName }
     });
     expect(created.status()).toBe(201);
     const createdBody: unknown = await created.json();
@@ -124,25 +115,25 @@ test.describe('security regression', () => {
 
     // Create the second tenant through the real sign-up flow so the test does
     // not depend on any pre-seeded account or password.
-    await otherPage.goto('/auth/sign-up');
-    await otherPage.locator('#name').fill('Second Tenant');
-    await otherPage.locator('#email').fill(`second-${Date.now()}@example.com`);
-    await otherPage.locator('#password').fill('admin123');
-    await otherPage.locator('#confirmPassword').fill('admin123');
+    await otherPage.goto(ROUTES.signUp);
+    await otherPage.locator('#name').fill(SECOND_TENANT_NAME);
+    await otherPage.locator('#email').fill(`${uniqueOrgName('second')}@example.com`);
+    await otherPage.locator('#password').fill(ADMIN.password);
+    await otherPage.locator('#confirmPassword').fill(ADMIN.password);
     await otherPage.getByRole('button', { name: /sign ?up/i }).click();
-    await expect.poll(() => otherPage.url(), { timeout: 60_000 }).toContain('/dashboard/');
+    await expect.poll(() => otherPage.url(), { timeout: 60_000 }).toContain(ROUTES.dashboardPrefix);
 
-    const crossTenant = await otherPage.request.get(`/api/organizations/${organization.id}`);
+    const crossTenant = await otherPage.request.get(organizationApi(organization.id));
     expect([403, 404]).toContain(crossTenant.status());
     await otherContext.close();
   });
 
   test('invalid input is rejected with 400, not a server error', async ({ page }) => {
     await signIn(page);
-    const emptyName = await page.request.post('/api/organizations', { data: { name: '' } });
+    const emptyName = await page.request.post(API.organizations, { data: { name: '' } });
     expect(emptyName.status()).toBe(400);
 
-    const malformed = await page.request.post('/api/organizations', {
+    const malformed = await page.request.post(API.organizations, {
       headers: { 'content-type': 'application/json' },
       data: '{'
     });
@@ -153,19 +144,19 @@ test.describe('security regression', () => {
     const context = await browser.newContext({
       extraHTTPHeaders: { cookie: 'authjs.session-token=tampered-value' }
     });
-    const response = await context.request.get('/api/organizations');
+    const response = await context.request.get(API.organizations);
     expect(response.status()).toBe(401);
     await context.close();
   });
 
   test('API errors do not expose internals or password hashes', async ({ page }) => {
-    const anonymous = await page.request.get('/api/organizations');
+    const anonymous = await page.request.get(API.organizations);
     expect(anonymous.status()).toBe(401);
     const anonymousBody: unknown = await anonymous.json();
     expect(anonymousBody).toEqual({ error: 'Unauthorized' });
 
     await signIn(page);
-    const users = await page.request.get('/api/users');
+    const users = await page.request.get(API.users);
     expect(users.status()).toBe(200);
     const usersBody: unknown = await users.json();
     expect(JSON.stringify(usersBody)).not.toMatch(/password|stack|ECONNREFUSED/i);
@@ -173,7 +164,9 @@ test.describe('security regression', () => {
 
   test('untrusted search input is handled literally', async ({ page }) => {
     await signIn(page);
-    const response = await page.request.get('/api/audit-logs?search=%27%20OR%201%3D1--');
+    const response = await page.request.get(
+      `${API.auditLogs}?search=${encodeURIComponent("' OR 1=1--")}`
+    );
     expect(response.status()).toBe(200);
     const body: unknown = await response.json();
     expect(body).toHaveProperty('logs');
@@ -186,7 +179,7 @@ test.describe('request forgery and redirect safety', () => {
     await page.getByLabel('Email').fill(ADMIN.email);
     await page.getByLabel('Password').fill(ADMIN.password);
     await page.getByRole('button', { name: 'Sign In' }).click();
-    await expect.poll(() => page.url(), { timeout: 60_000 }).toContain('/dashboard/');
+    await expect.poll(() => page.url(), { timeout: 60_000 }).toContain(ROUTES.dashboardPrefix);
     expect(page.url()).not.toContain('evil.example');
   });
 
@@ -198,5 +191,43 @@ test.describe('request forgery and redirect safety', () => {
     expect(sessionCookie).toBeDefined();
     expect(sessionCookie?.httpOnly).toBe(true);
     expect(['Lax', 'Strict']).toContain(sessionCookie?.sameSite);
+  });
+});
+
+test.describe('CRUD and data-table states', () => {
+  test('organization CRUD lifecycle stays authorized and tenant-scoped', async ({ page }) => {
+    await signIn(page);
+    const orgName = uniqueOrgName('crud-check');
+    const renamedName = `${orgName}-renamed`;
+    const created = await page.request.post(API.organizations, { data: { name: orgName } });
+    expect(created.status()).toBe(201);
+    const organization = z
+      .object({ organization: z.object({ id: z.string(), name: z.string() }) })
+      .parse(await created.json()).organization;
+
+    const renamed = await page.request.patch(organizationApi(organization.id), {
+      data: { name: renamedName }
+    });
+    expect(renamed.status()).toBe(200);
+
+    const fetched = await page.request.get(organizationApi(organization.id));
+    expect(fetched.status()).toBe(200);
+    const detail = z
+      .object({ organization: z.object({ name: z.string() }) })
+      .parse(await fetched.json());
+    expect(detail.organization.name).toBe(renamedName);
+
+    const deleted = await page.request.delete(organizationApi(organization.id));
+    expect(deleted.status()).toBe(200);
+    const gone = await page.request.get(organizationApi(organization.id));
+    expect([403, 404]).toContain(gone.status());
+  });
+
+  test('user directory shows an empty state when a search has no matches', async ({ page }) => {
+    await signIn(page);
+    await page.goto(ROUTES.dashboardUsers);
+    const search = page.getByPlaceholder(USERS_SEARCH_PLACEHOLDER).first();
+    await search.fill(NO_MATCHING_USER);
+    await expect(page.getByText(/no results/i).first()).toBeVisible({ timeout: 15_000 });
   });
 });

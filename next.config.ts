@@ -56,8 +56,8 @@ if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
     // Upload a larger set of source maps for prettier stack traces (increases build time)
     widenClientFileUpload: true,
 
-    // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-    tunnelRoute: '/monitoring',
+    // The Sentry tunnel is served by serveTunnelIntegration() on the server and
+    // enabled with `tunnel: true` in the browser init (tunnelRoute is deprecated).
 
     // Disable Sentry telemetry
     telemetry: false,
@@ -69,7 +69,7 @@ if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
 
     // Disable source map upload when org/project are not configured
     sourcemaps: {
-      disable: !process.env.NEXT_PUBLIC_SENTRY_ORG || !process.env.NEXT_PUBLIC_SENTRY_PROJECT
+      upload: Boolean(process.env.NEXT_PUBLIC_SENTRY_ORG && process.env.NEXT_PUBLIC_SENTRY_PROJECT)
     }
   });
 }

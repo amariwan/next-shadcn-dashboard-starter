@@ -7,15 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { z } from 'zod';
-
-const errorEnvelopeSchema = z.object({ error: z.string().optional() });
-
-async function errorMessageOf(response: Response, fallback: string): Promise<string> {
-  const raw: unknown = await response.json().catch(() => ({}));
-  const parsed = errorEnvelopeSchema.safeParse(raw);
-  return (parsed.success ? parsed.data.error : undefined) ?? fallback;
-}
+import { readErrorMessage } from '@/lib/json-response';
 
 interface ResetPasswordContentProps {
   token?: string | undefined;
@@ -61,7 +53,7 @@ export default function ResetPasswordContent({ token }: ResetPasswordContentProp
           body: JSON.stringify({ email: requestEmail })
         });
         if (!res.ok) {
-          toast.error(await errorMessageOf(res, 'Failed to send reset email'));
+          toast.error(await readErrorMessage(res, 'Failed to send reset email'));
           return;
         }
         toast.success('Reset link sent if account exists');
@@ -125,7 +117,7 @@ export default function ResetPasswordContent({ token }: ResetPasswordContentProp
         body: JSON.stringify({ token, password })
       });
       if (!res.ok) {
-        toast.error(await errorMessageOf(res, 'Failed to reset password'));
+        toast.error(await readErrorMessage(res, 'Failed to reset password'));
         return;
       }
       setStep('success');

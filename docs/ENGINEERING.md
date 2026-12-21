@@ -240,12 +240,12 @@ All numbers below are laboratory measurements from this machine, not field data.
   0.0001, TBT 0 ms, 1,053,903 B transferred, performance 1.0; `/about` LCP 283 ms, CLS 0,
   TBT 0 ms, 991,600 B transferred, performance 1.0.
 - `bun run test:e2e` smoke: 9/9 passed across Chromium, Firefox and WebKit.
-- `bun run test:e2e:auth` (isolated DB copy): the combined smoke + authenticated
-  suite finished with 52 passed and 2 skipped (browser-independent header check
-  outside Chromium) across Chromium, Firefox and WebKit. It covers sign-in
-  success/failure, sign-out, protected routes, protected APIs, cross-tenant
-  denial, tampered session cookies, information exposure and the command
-  palette.
+- `bun run test:e2e:auth` (isolated DB copy): 54/54 passed across Chromium,
+  Firefox and WebKit (18 per browser), covering sign-in success/failure,
+  sign-out, protected routes, protected APIs, cross-tenant denial, tampered
+  session cookies, information exposure, callback-URL safety, cookie
+  attributes, the command palette, organization CRUD and data-table empty
+  states.
 - `bun run visual:update`: 13 candidates generated and inspected; none accepted
   (approval pending, EX-02). `bun run visual:package` produced `manifest.json` and
   `index.html` with SHA-256 hashes.

@@ -108,10 +108,13 @@ jobs:
       - name: Build
         run: bun run build
 
+      - name: Route bundle budgets
+        run: bun run budget
+
       - name: Install Playwright browsers
         run: bunx playwright install --with-deps chromium firefox webkit
 
-      - name: Browser, accessibility and authenticated tests (production server, isolated DB)
+      - name: Browser, accessibility, authenticated and performance tests (production server, isolated DB)
         env:
           PERF: '1'
           E2E_AUTH: '1'
@@ -119,7 +122,7 @@ jobs:
           NEXTAUTH_SECRET: ci-only-test-secret
           NEXTAUTH_URL: http://127.0.0.1:3100
           DATABASE_URL: file:./prisma/dev.db
-        run: bunx playwright test e2e/smoke.spec.ts e2e/authenticated.spec.ts --workers=1
+        run: bunx playwright test e2e/smoke.spec.ts e2e/authenticated.spec.ts e2e/performance.spec.ts --workers=1
 
   security:
     name: Security

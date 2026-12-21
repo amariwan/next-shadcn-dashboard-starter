@@ -1,11 +1,11 @@
 import { cookies } from 'next/headers';
 import type { PrismaClient } from '@prisma/client';
 import { getPrisma } from '@/lib/prisma';
-import { isOrgRole } from './rbac';
+import { isOrgRole, roleAtLeast, type OrgRole } from './rbac';
+
+export type { OrgRole } from './rbac';
 
 export const ACTIVE_ORG_COOKIE = 'active-org-id';
-
-export type OrgRole = 'owner' | 'admin' | 'member';
 
 export interface SessionOrganization {
   id: string;
@@ -89,9 +89,9 @@ export function slugify(name: string): string {
 }
 
 export function canManageMembers(role: OrgRole | null | undefined): boolean {
-  return role === 'owner' || role === 'admin';
+  return roleAtLeast(role, 'admin');
 }
 
 export function isOwner(role: OrgRole | null | undefined): boolean {
-  return role === 'owner';
+  return roleAtLeast(role, 'owner');
 }

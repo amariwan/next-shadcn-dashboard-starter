@@ -6,17 +6,6 @@ const CLIENT_MANIFEST_DIR = '.next/server/app';
 const BUDGETS = 'perf-budgets.json';
 const RESULT = '.next/bundle-budget.json';
 
-// URL -> App Router page key. The page's client-reference manifest lists the
-// exact client chunks (JS and CSS) that route loads.
-const ROUTES = {
-  '/': '/[locale]/page',
-  '/about': '/[locale]/about/page',
-  '/auth/sign-in': '/[locale]/auth/sign-in/[[...sign-in]]/page',
-  '/dashboard': '/[locale]/dashboard/page',
-  '/dashboard/forms': '/[locale]/dashboard/forms/page',
-  '/dashboard/users': '/[locale]/dashboard/users/page'
-};
-
 if (!existsSync(CLIENT_MANIFEST_DIR)) {
   console.error(`Missing ${CLIENT_MANIFEST_DIR}. Run "bun run build" first.`);
   process.exit(1);
@@ -50,11 +39,10 @@ function assetsFor(route, pageKey) {
 const result = { routes: {} };
 let failed = false;
 
-for (const [route, pageKey] of Object.entries(ROUTES)) {
-  const assets = assetsFor(route, pageKey);
+for (const [route, budget] of Object.entries(budgets.routes)) {
+  const assets = assetsFor(route, budget.pageKey);
   const jsBytes = assets.js.reduce((total, file) => total + gzipSync(readFileSync(`.next/static/chunks/${file}`)).length, 0);
   const cssBytes = assets.css.reduce((total, file) => total + gzipSync(readFileSync(`.next/static/chunks/${file}`)).length, 0);
-  const budget = budgets.routes?.[route];
   result.routes[route] = { jsBytes, cssBytes, jsChunks: assets.js.length, cssChunks: assets.css.length };
 
   const evaluation = evaluateBudget({ route, jsBytes, cssBytes, budget });

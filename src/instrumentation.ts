@@ -19,8 +19,9 @@ const sentryOptions: Sentry.NodeOptions | Sentry.EdgeOptions = {
 export async function register() {
   if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
     if (process.env.NEXT_RUNTIME === 'nodejs') {
-      // Node.js Sentry configuration
-      Sentry.init(sentryOptions);
+      // Node.js Sentry configuration. serveTunnelIntegration answers the
+      // browser tunnel requests (replaces the deprecated tunnelRoute option).
+      Sentry.init({ ...sentryOptions, integrations: [Sentry.serveTunnelIntegration()] });
     }
 
     if (process.env.NEXT_RUNTIME === 'edge') {

@@ -71,6 +71,7 @@
     "@radix-ui/react-toggle": "^1.2.5",
     "@radix-ui/react-toggle-group": "^1.2.6",
     "@radix-ui/react-tooltip": "^1.5.1",
+    "@sentry/bun": "11.28.0",
     "@sentry/nextjs": "^11.28.0",
     "@tabler/icons-react": "^3.60.0",
     "@tailwindcss/postcss": "^4.3.5",

@@ -10,7 +10,9 @@ import { featureRegistry } from '@/lib/features/registry';
 import {
   getOrgPermissions,
   hasSystemPermission,
+  isOrgRole,
   isSystemRole,
+  roleAtLeast,
   type SystemRole
 } from '@/lib/auth/rbac';
 
@@ -99,9 +101,7 @@ export function useFilteredNavItems(items: NavItem[]) {
         if (item.access.role) {
           const requiredRole = item.access.role;
           const matchesOrgRole =
-            activeOrgRole === requiredRole ||
-            (requiredRole === 'admin' && activeOrgRole === 'owner') ||
-            (requiredRole === 'member' && (activeOrgRole === 'admin' || activeOrgRole === 'owner'));
+            isOrgRole(requiredRole) && roleAtLeast(activeOrgRole, requiredRole);
           const matchesSystemRole = systemRole === requiredRole;
 
           if (!matchesOrgRole && !matchesSystemRole) {

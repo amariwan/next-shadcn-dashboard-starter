@@ -6,6 +6,8 @@ import * as Sentry from '@sentry/nextjs';
 if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
   Sentry.init({
     dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    // Route events through the server tunnel to bypass ad-blockers.
+    tunnel: true,
 
     // Note: the sendDefaultPii option was removed in Sentry v11.
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { TOGGLE_SHORTCUT, signIn } from './support/auth';
 
 interface PerfSnapshot {
   lcpMs: number;
@@ -20,6 +21,7 @@ interface RouteResult {
 }
 
 interface Budget {
+  auth: boolean;
   jsBytes: number;
   cssBytes: number;
   lcpMs: number;
@@ -33,10 +35,6 @@ declare global {
   }
 }
 
-const PUBLIC_ROUTES = ['/', '/about', '/auth/sign-in'] as const;
-const AUTHENTICATED_ROUTES = ['/dashboard', '/dashboard/forms', '/dashboard/users'] as const;
-const TOGGLE_SHORTCUT = process.platform === 'darwin' ? 'Meta+k' : 'Control+k';
-
 const isScript = (name: string) => /\.m?js(?:\?|$)/.test(name);
 const isStylesheet = (name: string) => /\.css(?:\?|$)/.test(name);
 
@@ -44,6 +42,11 @@ const budgets = JSON.parse(readFileSync('perf-budgets.json', 'utf8')) as {
   routes: Record<string, Budget>;
   interactions?: { commandPaletteMs: number };
 };
+const routeEntries = Object.entries(budgets.routes);
+const PUBLIC_ROUTES = routeEntries.filter(([, budget]) => !budget.auth).map(([route]) => route);
+const AUTHENTICATED_ROUTES = routeEntries
+  .filter(([, budget]) => budget.auth)
+  .map(([route]) => route);
 const staticBudget = existsSync('.next/bundle-budget.json')
   ? (JSON.parse(readFileSync('.next/bundle-budget.json', 'utf8')) as {
       routes: Record<string, { jsBytes: number; cssBytes: number }>;
@@ -144,14 +147,6 @@ function assertWithinBudget(route: string, result: RouteResult) {
       estimate.jsBytes * 0.8
     );
   }
-}
-
-async function signIn(page: Page) {
-  await page.goto('/auth/sign-in');
-  await page.getByLabel('Email').fill(process.env.E2E_EMAIL ?? 'admin@example.com');
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD ?? 'admin123');
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await page.waitForURL('**/dashboard/**');
 }
 
 test.describe('production performance', () => {

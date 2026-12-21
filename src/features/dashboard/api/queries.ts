@@ -1,26 +1,13 @@
 import { queryOptions } from '@tanstack/react-query';
+import { readErrorMessage, readJson } from '@/lib/json-response';
 import type { DashboardLayoutData, WidgetLayoutItem } from '../widgets/types';
 import {
   dashboardMetricsResponseSchema,
-  errorEnvelopeSchema,
   getLayoutResponseSchema,
   layoutEnvelopeSchema,
   type DashboardMetrics,
   type GetLayoutResponse
 } from './types';
-
-async function readJson(response: Response): Promise<unknown> {
-  const body: unknown = await response.json();
-  return body;
-}
-
-async function readJsonOrEmpty(response: Response): Promise<unknown> {
-  try {
-    return await readJson(response);
-  } catch {
-    return {};
-  }
-}
 
 export const dashboardLayoutKeys = {
   all: ['dashboard-layout'] as const,
@@ -84,10 +71,7 @@ export async function saveDashboardLayoutApi({
     body: JSON.stringify({ items, organizationId, dashboardId })
   });
   if (!res.ok) {
-    const data = errorEnvelopeSchema.safeParse(await readJsonOrEmpty(res));
-    throw new Error(
-      (data.success ? data.data.error : undefined) || 'Failed to save dashboard layout'
-    );
+    throw new Error(await readErrorMessage(res, 'Failed to save dashboard layout'));
   }
   return layoutEnvelopeSchema.parse(await readJson(res)).layout;
 }

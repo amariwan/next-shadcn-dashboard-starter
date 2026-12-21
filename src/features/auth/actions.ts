@@ -3,6 +3,7 @@
 import { hash } from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import { getPrisma } from '@/lib/prisma';
+import { getAppUrl } from '@/lib/app-url';
 
 export async function signUp(email: string, password: string, name: string) {
   const prisma = getPrisma();
@@ -53,7 +54,7 @@ export async function requestEmailVerification({ email }: { userId: string; emai
     }
   });
 
-  const verifyUrl = `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/auth/verify-email/${token}`;
+  const verifyUrl = `${getAppUrl()}/auth/verify-email/${token}`;
   console.warn(`[Email Verification] ${email}: ${verifyUrl}`);
 
   return { success: true, verifyUrl };

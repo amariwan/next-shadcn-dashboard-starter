@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { readJson } from '@/lib/json-response';
 
 const verificationResultSchema = z.object({
   alreadyVerified: z.boolean().optional(),
@@ -31,7 +32,7 @@ export default function VerifyEmailContent({ token }: VerifyEmailContentProps) {
         const response = await fetch(
           `/api/auth/verify-email?token=${encodeURIComponent(token ?? '')}`
         );
-        const raw: unknown = await response.json();
+        const raw = await readJson(response);
         const parsed = verificationResultSchema.safeParse(raw);
         if (ignore) return;
         if (!parsed.success) {
