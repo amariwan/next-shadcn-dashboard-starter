@@ -35,4 +35,43 @@ jobs:
       # build output - so a bad cache cannot hide a broken install. Bun still
       # verifies every package against bun.lock.
       - name: Cache Bun install artifacts
-        uses: actions/cache@0057852bf
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: Prisma generate
+        run: bunx prisma generate
+
+      - name: Formatting
+        run: bun run format:check
+
+      - name: Lint (warnings are failures)
+        run: bun run lint:strict
+
+      - name: Type safety
+        run: bun run typecheck
+
+      - name: Architecture
+        run: bun run arch
+
+      - name: Dead code and unused dependencies
+        run: bun run dead-code
+
+      - name: Documentation links
+        run: bun run docs:check
+
+      - name: Lint rule coverage
+        run: bun run lint:coverage
+
+      - name: Workflow configuration
+        run: bun run workflow:check
+
+      - name: Security governance (lifecycle scripts)
+        run: bun run security:check
+
+    
