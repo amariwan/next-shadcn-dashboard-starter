@@ -2,9 +2,10 @@ import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
-// `localhost` (not 127.0.0.1): Auth.js derives cookie hosts from the request
-// origin, and mixing the two hosts loses the CSRF cookie.
-const baseURL = `http://localhost:${PORT}`;
+// 127.0.0.1 (not localhost): WebKit resolves localhost to ::1 while `next start`
+// listens on IPv4. AUTH_URL/NEXTAUTH_URL are pinned to the same origin, so
+// Auth.js cookie hosts always match the browser origin.
+const baseURL = `http://127.0.0.1:${PORT}`;
 
 // Browser tests mutate data (sessions, organizations), so they always run
 // against a disposable copy of the seeded SQLite database - never the
