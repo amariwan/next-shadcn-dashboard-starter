@@ -1,17 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Icons } from '@/components/icons';
 import { useQuery } from '@tanstack/react-query';
-import { auditLogsQueryOptions } from '@/features/organizations/api/queries';
+import { auditLogsQueryOptions } from '@/features/organizations';
 
 export interface ActivityItem {
   id: string;

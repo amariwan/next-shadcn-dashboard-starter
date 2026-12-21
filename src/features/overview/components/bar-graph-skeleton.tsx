@@ -13,14 +13,21 @@ export function BarGraphSkeleton() {
       </CardHeader>
       <CardContent>
         <div className='flex aspect-auto h-[280px] w-full items-end justify-around gap-2 pt-8'>
-          {Array.from({ length: 12 }).map((_, i) => (
-            <Skeleton
-              key={i}
-              className='w-full rounded-t-sm'
-              style={{
-                height: `${Math.max(20, Math.random() * 100)}%`
-              }}
-            />
+          {[
+            'h-[35%]',
+            'h-[72%]',
+            'h-[48%]',
+            'h-[90%]',
+            'h-[55%]',
+            'h-[68%]',
+            'h-[40%]',
+            'h-[82%]',
+            'h-[60%]',
+            'h-[44%]',
+            'h-[76%]',
+            'h-[52%]'
+          ].map((h) => (
+            <Skeleton key={h} className={`w-full rounded-t-sm ${h}`} />
           ))}
         </div>
       </CardContent>

@@ -56,7 +56,7 @@ const demoFormSchema = z.object({
   otp: z.string().min(6, 'Please enter 6 digits'),
   formatting: z.array(z.string()).optional(),
   tags: z.array(z.string()).min(1, 'Add at least one tag'),
-  terms: z.boolean().refine((val) => val === true, 'You must accept the terms'),
+  terms: z.boolean().refine((val) => val, 'You must accept the terms'),
   avatar: z.array(z.any()).optional()
 });
 
@@ -243,43 +243,45 @@ type DemoFormValues = {
   gender: string;
   newsletter: boolean;
   rating: number;
-  birthDate?: Date;
-  dateRange?: DateRange;
-  eventTime?: string;
-  favoriteColor?: string;
+  birthDate?: Date | undefined;
+  dateRange?: DateRange | undefined;
+  eventTime?: string | undefined;
+  favoriteColor?: string | undefined;
   otp: string;
-  formatting?: string[];
+  formatting?: string[] | undefined;
   tags: string[];
   terms: boolean;
-  avatar?: File[];
+  avatar?: File[] | undefined;
+};
+
+const defaultValues: DemoFormValues = {
+  name: '',
+  email: '',
+  age: 18,
+  password: '',
+  phone: '',
+  website: '',
+  bio: '',
+  country: '',
+  framework: '',
+  interests: [],
+  gender: '',
+  newsletter: false,
+  rating: 5,
+  birthDate: undefined,
+  dateRange: undefined,
+  eventTime: '',
+  favoriteColor: '#6366f1',
+  otp: '',
+  formatting: [],
+  tags: [],
+  terms: false,
+  avatar: []
 };
 
 export default function DemoForm() {
   const form = useAppForm({
-    defaultValues: {
-      name: '',
-      email: '',
-      age: 18,
-      password: '',
-      phone: '',
-      website: '',
-      bio: '',
-      country: '',
-      framework: '',
-      interests: [],
-      gender: '',
-      newsletter: false,
-      rating: 5,
-      birthDate: undefined,
-      dateRange: undefined,
-      eventTime: '',
-      favoriteColor: '#6366f1',
-      otp: '',
-      formatting: [],
-      tags: [],
-      terms: false,
-      avatar: []
-    } as DemoFormValues,
+    defaultValues,
     validators: {
       // Form-level safety net — catches anything field-level validators missed
       onSubmit: demoFormSchema
@@ -415,12 +417,11 @@ export default function DemoForm() {
                     onBlur: z.string().min(1, 'Please select a country')
                   }}
                   listeners={{
-                    onChange: ({ value }) => {
+                    onChange: () => {
                       // Side effect example: reset dependent fields when country changes.
                       // In a real form with state/city fields:
                       //   fieldApi.form.setFieldValue('state', '');
                       //   fieldApi.form.setFieldValue('city', '');
-                      void value;
                     }
                   }}
                 />
@@ -556,7 +557,9 @@ export default function DemoForm() {
                     <field.Field orientation='horizontal'>
                       <Checkbox
                         checked={field.state.value}
-                        onCheckedChange={(checked) => field.handleChange(checked as boolean)}
+                        onCheckedChange={(checked) => {
+                          if (typeof checked === 'boolean') field.handleChange(checked);
+                        }}
                         aria-invalid={field.state.meta.isTouched && !field.state.meta.isValid}
                       />
                       <field.FieldContent>
@@ -616,7 +619,6 @@ export default function DemoForm() {
                               selected={field.state.value}
                               onSelect={field.handleChange}
                               disabled={(date) => date > new Date()}
-                              autoFocus
                             />
                           </PopoverContent>
                         </Popover>
@@ -649,7 +651,7 @@ export default function DemoForm() {
               <form.AppField
                 name='dateRange'
                 children={(field) => {
-                  const range = field.state.value as DateRange | undefined;
+                  const range = field.state.value;
                   return (
                     <field.FieldSet>
                       <field.Field>
@@ -684,7 +686,6 @@ export default function DemoForm() {
                               selected={range}
                               onSelect={field.handleChange}
                               numberOfMonths={2}
-                              autoFocus
                             />
                           </PopoverContent>
                         </Popover>

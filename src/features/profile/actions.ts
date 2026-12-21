@@ -28,7 +28,7 @@ export async function updateProfile({
       return { success: false, error: 'Forbidden' };
     }
 
-    const user = await updateUser({ userId, name, email, locale });
+    const user = await updateUser({ userId, name, email, ...(locale ? { locale } : {}) });
     if (locale) {
       const cookieStore = await cookies();
       cookieStore.set('NEXT_LOCALE', locale, {

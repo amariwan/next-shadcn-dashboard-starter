@@ -22,7 +22,7 @@ export type ProductByIdResponse = {
   success: boolean;
   time: string;
   message: string;
-  product: import('@/constants/mock-api').Product;
+  product: import('@/constants/mock-api').Product | null;
 };
 
 export type ProductMutationPayload = {

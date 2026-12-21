@@ -14,7 +14,8 @@ const useThemeSwitching = () => {
   const cycleTheme = () => {
     const currentIndex = THEMES.findIndex((t) => t.value === activeTheme);
     const nextIndex = (currentIndex + 1) % THEMES.length;
-    setActiveTheme(THEMES[nextIndex].value);
+    const next = THEMES.at(nextIndex);
+    if (next) setActiveTheme(next.value);
   };
 
   const themeActions = [

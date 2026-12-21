@@ -10,6 +10,11 @@ import {
   listInvitations
 } from './server-service';
 
+function rejectionMessageOf(result: PromiseSettledResult<unknown> | undefined): string {
+  if (result?.status !== 'rejected') return '';
+  return result.reason instanceof Error ? result.reason.message : String(result.reason);
+}
+
 describe('P2 - Security Hardening & Concurrency Tests', () => {
   const prisma = getOrgPrisma();
 
@@ -347,11 +352,8 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
       expect(fulfilled.length).toBe(1);
       expect(rejected.length).toBe(1);
 
-      const errMessage = (rejected[0] as PromiseRejectedResult).reason.message;
-      expect([
-        'Organization must keep at least one owner',
-        'Forbidden'
-      ]).toContain(errMessage);
+      const errMessage = rejectionMessageOf(rejected[0]);
+      expect(['Organization must keep at least one owner', 'Forbidden']).toContain(errMessage);
 
       // Check final state in database: exactly 1 owner MUST remain!
       const finalOwners = await prisma.organizationMembership.count({
@@ -391,7 +393,7 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
       expect(fulfilled.length).toBe(1);
       expect(rejected.length).toBe(1);
 
-      const errMessage = (rejected[0] as PromiseRejectedResult).reason.message;
+      const errMessage = rejectionMessageOf(rejected[0]);
       expect([
         'Organization must keep at least one owner',
         'Forbidden: Cannot perform this role change',
@@ -469,7 +471,7 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
       });
 
       expect(secEvents.length).toBeGreaterThanOrEqual(1);
-      expect(secEvents[0].action).toBe('security:unauthorized_attempt');
+      expect(secEvents[0]).toMatchObject({ action: 'security:unauthorized_attempt' });
     });
 
     it('records privilege escalation security events in audit log', async () => {

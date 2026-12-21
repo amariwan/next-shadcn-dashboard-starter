@@ -3,7 +3,11 @@ import { z } from 'zod';
 
 import { dataTableConfig } from '@/config/data-table';
 
-import type { ExtendedColumnFilter, ExtendedColumnSort } from '@/types/data-table';
+import type {
+  ExtendedColumnFilter,
+  ExtendedColumnSort,
+  FilterItemSchema
+} from '@/types/data-table';
 
 const sortingItemSchema = z.object({
   id: z.string(),
@@ -16,7 +20,7 @@ export const getSortingStateParser = <TData>(columnIds?: string[] | Set<string>)
   return createParser({
     parse: (value) => {
       try {
-        const parsed = JSON.parse(value);
+        const parsed: unknown = JSON.parse(value);
         const result = z.array(sortingItemSchema).safeParse(parsed);
 
         if (!result.success) return null;
@@ -25,6 +29,7 @@ export const getSortingStateParser = <TData>(columnIds?: string[] | Set<string>)
           return null;
         }
 
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ids are validated against columnIds above
         return result.data as ExtendedColumnSort<TData>[];
       } catch {
         return null;
@@ -45,7 +50,7 @@ const filterItemSchema = z.object({
   filterId: z.string()
 });
 
-export type FilterItemSchema = z.infer<typeof filterItemSchema>;
+export type { FilterItemSchema };
 
 export const getFiltersStateParser = <TData>(columnIds?: string[] | Set<string>) => {
   const validKeys = columnIds ? (columnIds instanceof Set ? columnIds : new Set(columnIds)) : null;
@@ -53,7 +58,7 @@ export const getFiltersStateParser = <TData>(columnIds?: string[] | Set<string>)
   return createParser({
     parse: (value) => {
       try {
-        const parsed = JSON.parse(value);
+        const parsed: unknown = JSON.parse(value);
         const result = z.array(filterItemSchema).safeParse(parsed);
 
         if (!result.success) return null;
@@ -62,6 +67,7 @@ export const getFiltersStateParser = <TData>(columnIds?: string[] | Set<string>)
           return null;
         }
 
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ids are validated against columnIds above
         return result.data as ExtendedColumnFilter<TData>[];
       } catch {
         return null;

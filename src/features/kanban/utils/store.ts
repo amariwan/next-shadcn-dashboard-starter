@@ -114,10 +114,8 @@ export const useTaskStore = create<KanbanState>()(
             {
               id: uuid(),
               title,
-              description,
-              priority: 'medium' as Priority,
-              assignee: undefined,
-              dueDate: undefined
+              ...(description ? { description } : {}),
+              priority: 'medium'
             },
             ...(state.columns.backlog ?? [])
           ]

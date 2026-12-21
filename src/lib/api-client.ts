@@ -1,3 +1,5 @@
+import type { z } from 'zod';
+
 function getBaseUrl(): string {
   if (typeof window !== 'undefined') {
     return '/api';
@@ -10,7 +12,11 @@ function getBaseUrl(): string {
   return `${host}/api`;
 }
 
-export async function apiClient<T>(endpoint: string, options?: RequestInit): Promise<T> {
+export async function apiClient<T>(
+  endpoint: string,
+  schema: z.ZodType<T>,
+  options?: RequestInit
+): Promise<T> {
   const headers = new Headers(options?.headers);
   if (!headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -39,5 +45,6 @@ export async function apiClient<T>(endpoint: string, options?: RequestInit): Pro
     throw new Error(`API error: ${res.status} ${res.statusText}`);
   }
 
-  return res.json() as Promise<T>;
+  const raw: unknown = await res.json();
+  return schema.parse(raw);
 }

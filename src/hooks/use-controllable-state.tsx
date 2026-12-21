@@ -9,7 +9,7 @@ import { useCallbackRef } from '@/hooks/use-callback-ref';
 type UseControllableStateParams<T> = {
   prop?: T | undefined;
   defaultProp?: T | undefined;
-  onChange?: (state: T) => void;
+  onChange?: ((state: T) => void) | undefined;
 };
 
 type SetStateFn<T> = (prevState?: T) => T;
@@ -30,8 +30,12 @@ function useControllableState<T>({
   const setValue: React.Dispatch<React.SetStateAction<T | undefined>> = React.useCallback(
     (nextValue) => {
       if (isControlled) {
+        // `T` is unconstrained, so the updater branch cannot be narrowed without a cast
+        // (same approach as Radix's useControllableState).
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         const setter = nextValue as SetStateFn<T>;
         const value = typeof nextValue === 'function' ? setter(prop) : nextValue;
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         if (value !== prop) handleChange(value as T);
       } else {
         setUncontrolledProp(nextValue);
@@ -54,6 +58,7 @@ function useUncontrolledState<T>({
 
   React.useEffect(() => {
     if (prevValueRef.current !== value) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- value changed from a previous T, so it is a T
       handleChange(value as T);
       prevValueRef.current = value;
     }

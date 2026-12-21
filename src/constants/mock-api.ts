@@ -4,6 +4,7 @@
 
 import { faker } from '@faker-js/faker';
 import { matchSorter } from 'match-sorter'; // For filtering
+import { z } from 'zod';
 
 export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -25,41 +26,39 @@ export const fakeProducts = {
 
   // Initialize with sample data
   initialize() {
-    const sampleProducts: Product[] = [];
-    function generateRandomProductData(id: number): Product {
-      const categories = [
-        'Electronics',
-        'Furniture',
-        'Clothing',
-        'Toys',
-        'Groceries',
-        'Books',
-        'Jewelry',
-        'Beauty Products'
-      ];
+    const categories = [
+      'Electronics',
+      'Furniture',
+      'Clothing',
+      'Toys',
+      'Groceries',
+      'Books',
+      'Jewelry',
+      'Beauty Products'
+    ] as const;
 
-      return {
-        id,
-        name: faker.commerce.productName(),
-        description: faker.commerce.productDescription(),
-        created_at: faker.date.between({ from: '2022-01-01', to: '2023-12-31' }).toISOString(),
-        price: parseFloat(faker.commerce.price({ min: 5, max: 500, dec: 2 })),
-        photo_url: `https://api.slingacademy.com/public/sample-products/${id}.png`,
-        category: faker.helpers.arrayElement(categories),
-        updated_at: faker.date.recent().toISOString()
-      };
-    }
+    const generateRandomProductData = (id: number): Product => ({
+      id,
+      name: faker.commerce.productName(),
+      description: faker.commerce.productDescription(),
+      created_at: faker.date.between({ from: '2022-01-01', to: '2023-12-31' }).toISOString(),
+      price: parseFloat(faker.commerce.price({ min: 5, max: 500, dec: 2 })),
+      photo_url: `https://api.slingacademy.com/public/sample-products/${id}.png`,
+      category: faker.helpers.arrayElement(categories),
+      updated_at: faker.date.recent().toISOString()
+    });
 
-    // Generate remaining records
-    for (let i = 1; i <= 20; i++) {
-      sampleProducts.push(generateRandomProductData(i));
-    }
-
-    this.records = sampleProducts;
+    this.records = Array.from({ length: 20 }, (_, i) => generateRandomProductData(i + 1));
   },
 
   // Get all products with optional category filtering and search
-  async getAll({ categories = [], search }: { categories?: string[]; search?: string }) {
+  async getAll({
+    categories = [],
+    search
+  }: {
+    categories?: string[] | undefined;
+    search?: string | undefined;
+  }) {
     let products = [...this.records];
 
     // Filter products based on selected categories
@@ -85,40 +84,48 @@ export const fakeProducts = {
     search,
     sort
   }: {
-    page?: number;
-    limit?: number;
-    categories?: string | string[];
-    search?: string;
-    sort?: string;
+    page?: number | undefined;
+    limit?: number | undefined;
+    categories?: string | string[] | undefined;
+    search?: string | undefined;
+    sort?: string | undefined;
   }) {
     await delay(1000);
     const categoriesArray = categories
       ? Array.isArray(categories)
         ? categories
-        : String(categories).split(/[.,]/)
+        : categories.split(/[.,]/)
       : [];
     const allProducts = await this.getAll({
       categories: categoriesArray,
-      search
+      ...(search ? { search } : {})
     });
 
     // Sorting
     if (sort) {
       try {
-        const sortItems = JSON.parse(sort) as {
-          id: string;
-          desc: boolean;
-        }[];
-        if (sortItems.length > 0) {
-          const { id, desc } = sortItems[0];
+        const sortItems = z
+          .array(z.object({ id: z.string(), desc: z.boolean() }))
+          .parse(JSON.parse(sort));
+        const firstSort = sortItems[0];
+        if (firstSort) {
+          const { id, desc } = firstSort;
           allProducts.sort((a, b) => {
             const aVal = (a as Record<string, unknown>)[id];
             const bVal = (b as Record<string, unknown>)[id];
             if (typeof aVal === 'number' && typeof bVal === 'number') {
               return desc ? bVal - aVal : aVal - bVal;
             }
-            const aStr = String(aVal ?? '').toLowerCase();
-            const bStr = String(bVal ?? '').toLowerCase();
+            const aStr = (
+              typeof aVal === 'string' || typeof aVal === 'number' || typeof aVal === 'boolean'
+                ? String(aVal)
+                : ''
+            ).toLowerCase();
+            const bStr = (
+              typeof bVal === 'string' || typeof bVal === 'number' || typeof bVal === 'boolean'
+                ? String(bVal)
+                : ''
+            ).toLowerCase();
             return desc ? bStr.localeCompare(aStr) : aStr.localeCompare(bStr);
           });
         }
@@ -154,16 +161,16 @@ export const fakeProducts = {
 
     // Find the product by its ID
     const product = this.records.find((product) => product.id === id);
+    const currentTime = new Date().toISOString();
 
     if (!product) {
       return {
         success: false,
-        message: `Product with ID ${id} not found`
+        time: currentTime,
+        message: `Product with ID ${id} not found`,
+        product: null
       };
     }
-
-    // Mock current time
-    const currentTime = new Date().toISOString();
 
     return {
       success: true,
@@ -203,7 +210,8 @@ export const fakeProducts = {
 
     const index = this.records.findIndex((product) => product.id === id);
 
-    if (index === -1) {
+    const existing = this.records[index];
+    if (!existing) {
       return {
         success: false,
         message: `Product with ID ${id} not found`
@@ -211,7 +219,7 @@ export const fakeProducts = {
     }
 
     this.records[index] = {
-      ...this.records[index],
+      ...existing,
       ...data,
       updated_at: new Date().toISOString()
     };

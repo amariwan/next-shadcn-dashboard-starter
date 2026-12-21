@@ -2,7 +2,7 @@ import { Icons } from '@/components/icons';
 import type { OrgPermission } from '@/lib/auth/rbac';
 
 export interface PermissionCheck {
-  permission?: OrgPermission | string;
+  permission?: OrgPermission;
   plan?: string;
   feature?: string;
   role?: string;

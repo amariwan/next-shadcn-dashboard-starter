@@ -1,17 +1,17 @@
-import { PrismaClient } from '@prisma/client'
-import { PrismaLibSql } from '@prisma/adapter-libsql'
-import bcrypt from 'bcryptjs'
+import { PrismaClient } from '@prisma/client';
+import { PrismaLibSql } from '@prisma/adapter-libsql';
+import { hash } from 'bcryptjs';
 
-import { resolve } from 'path'
+import { resolve } from 'path';
 
-const DB_URL = process.env.DATABASE_URL || `file:${resolve(process.cwd(), 'prisma', 'dev.db')}`
-const adapter = new PrismaLibSql({ url: DB_URL }) as any
-const prisma = new PrismaClient({ adapter })
+const DB_URL = process.env.DATABASE_URL || `file:${resolve(process.cwd(), 'prisma', 'dev.db')}`;
+const adapter = new PrismaLibSql({ url: DB_URL });
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  const email = 'admin@example.com'
-  const password = 'admin123'
-  const hashedPassword = await bcrypt.hash(password, 12)
+  const email = 'admin@example.com';
+  const password = 'admin123';
+  const hashedPassword = await hash(password, 12);
 
   const admin = await prisma.user.upsert({
     where: { email },
@@ -22,7 +22,7 @@ async function main() {
       password: hashedPassword,
       role: 'admin'
     }
-  })
+  });
 
   const user = await prisma.user.upsert({
     where: { email: 'user@example.com' },
@@ -33,16 +33,16 @@ async function main() {
       password: hashedPassword,
       role: 'user'
     }
-  })
+  });
 
-  console.log('Seed complete!')
-  console.log(`Admin: ${admin.email} / ${password}`)
-  console.log(`User: ${user.email} / ${password}`)
+  console.warn('Seed complete!');
+  console.warn(`Admin: ${admin.email} / ${password}`);
+  console.warn(`User: ${user.email} / ${password}`);
 }
 
 main()
-  .catch(e => {
-    console.error(e)
-    process.exit(1)
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
   })
-  .finally(async () => await prisma.$disconnect())
+  .finally(async () => await prisma.$disconnect());

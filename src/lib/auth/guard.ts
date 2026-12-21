@@ -1,6 +1,6 @@
 import { auth } from '.';
 import { getOrgPrisma, slugify, type OrgRole } from './organization';
-import { hasOrgPermission, type OrgPermission } from './rbac';
+import { hasOrgPermission, isOrgRole, type OrgPermission } from './rbac';
 import { redirect } from 'next/navigation';
 
 export async function requireAuth() {
@@ -41,7 +41,7 @@ export async function requireOrgRole(organizationId: string, minimumRole: OrgRol
 
   const membership = await prisma.organizationMembership.findUnique({
     where: {
-      userId_organizationId: { userId: session.user.id!, organizationId }
+      userId_organizationId: { userId: session.user.id, organizationId }
     },
     include: { organization: true }
   });
@@ -51,7 +51,7 @@ export async function requireOrgRole(organizationId: string, minimumRole: OrgRol
   }
 
   const rank: Record<OrgRole, number> = { member: 0, admin: 1, owner: 2 };
-  if (rank[membership.role as OrgRole] < rank[minimumRole]) {
+  if (!isOrgRole(membership.role) || rank[membership.role] < rank[minimumRole]) {
     redirect(`/dashboard/workspaces/${organizationId}`);
   }
 
@@ -68,7 +68,7 @@ export async function requireOrgPermission(organizationId: string, permission: O
 
   const membership = await prisma.organizationMembership.findUnique({
     where: {
-      userId_organizationId: { userId: session.user.id!, organizationId }
+      userId_organizationId: { userId: session.user.id, organizationId }
     },
     include: { organization: true }
   });
@@ -77,7 +77,7 @@ export async function requireOrgPermission(organizationId: string, permission: O
     redirect('/dashboard/workspaces');
   }
 
-  if (!hasOrgPermission(membership.role as OrgRole, permission)) {
+  if (!hasOrgPermission(membership.role, permission)) {
     redirect(`/dashboard/workspaces/${organizationId}`);
   }
 

@@ -19,7 +19,7 @@ export interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> 
    * @default undefined
    * @example value={files}
    */
-  value?: File[];
+  value?: File[] | undefined;
 
   /**
    * Function to be called when the value changes.
@@ -27,7 +27,7 @@ export interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> 
    * @default undefined
    * @example onValueChange={(files) => setFiles(files)}
    */
-  onValueChange?: React.Dispatch<React.SetStateAction<File[]>>;
+  onValueChange?: React.Dispatch<React.SetStateAction<File[]>> | undefined;
 
   /**
    * Function to be called when files are uploaded.
@@ -43,7 +43,7 @@ export interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> 
    * @default undefined
    * @example progresses={{ "file1.png": 50 }}
    */
-  progresses?: Record<string, number>;
+  progresses?: Record<string, number> | undefined;
 
   /**
    * Accepted file types for the uploader.
@@ -62,7 +62,7 @@ export interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> 
    * @default 1024 * 1024 * 2 // 2MB
    * @example maxSize={1024 * 1024 * 2} // 2MB
    */
-  maxSize?: DropzoneProps['maxSize'];
+  maxSize?: DropzoneProps['maxSize'] | undefined;
 
   /**
    * Maximum number of files for the uploader.
@@ -70,7 +70,7 @@ export interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> 
    * @default 1
    * @example maxFiles={5}
    */
-  maxFiles?: DropzoneProps['maxFiles'];
+  maxFiles?: DropzoneProps['maxFiles'] | undefined;
 
   /**
    * Whether the uploader should accept multiple files.
@@ -105,8 +105,8 @@ export function FileUploader(props: FileUploaderProps) {
   } = props;
 
   const [files, setFiles] = useControllableState({
-    prop: valueProp,
-    onChange: onValueChange
+    ...(valueProp !== undefined ? { prop: valueProp } : {}),
+    ...(onValueChange ? { onChange: onValueChange } : {})
   });
 
   const onDrop = React.useCallback(
@@ -161,17 +161,22 @@ export function FileUploader(props: FileUploaderProps) {
     onValueChange?.(newFiles);
   }
 
-  // Revoke preview url when component unmounts
+  // Keep the latest files in a ref so the unmount cleanup revokes every preview
+  // without re-running on each change (which would revoke previews still in use).
+  const filesRef = React.useRef(files);
+  React.useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
+
+  // Revoke preview urls when component unmounts
   React.useEffect(() => {
     return () => {
-      if (!files) return;
-      files.forEach((file) => {
+      filesRef.current?.forEach((file) => {
         if (isFileWithPreview(file)) {
           URL.revokeObjectURL(file.preview);
         }
       });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isDisabled = disabled || (files?.length ?? 0) >= maxFiles;
@@ -236,7 +241,9 @@ export function FileUploader(props: FileUploaderProps) {
                 key={index}
                 file={file}
                 onRemove={() => onRemove(index)}
-                progress={progresses?.[file.name]}
+                {...(progresses?.[file.name] !== undefined
+                  ? { progress: progresses[file.name] }
+                  : {})}
               />
             ))}
           </div>
@@ -249,7 +256,7 @@ export function FileUploader(props: FileUploaderProps) {
 interface FileCardProps {
   file: File;
   onRemove: () => void;
-  progress?: number;
+  progress?: number | undefined;
 }
 
 function FileCard({ file, progress, onRemove }: FileCardProps) {

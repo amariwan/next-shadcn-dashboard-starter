@@ -67,7 +67,7 @@ import {
   IconPizza,
   IconPlus,
   IconRefresh,
-  IconProps,
+  type IconProps,
   IconRosetteDiscountCheck,
   IconSearch,
   IconSelector,

@@ -132,7 +132,7 @@ function ReviewSummary({
   values: {
     name: string;
     category: string;
-    price?: number;
+    price?: number | undefined;
     description: string;
   };
 }) {
@@ -170,6 +170,13 @@ type ProductFormValues = {
   description: string;
 };
 
+const defaultValues: ProductFormValues = {
+  name: '',
+  category: '',
+  price: undefined,
+  description: ''
+};
+
 export default function MultiStepProductForm() {
   const {
     currentValidator,
@@ -181,15 +188,19 @@ export default function MultiStepProductForm() {
   } = useFormStepper(stepSchemas);
 
   const form = useAppForm({
-    defaultValues: {
-      name: '',
-      category: '',
-      price: undefined,
-      description: ''
-    } as ProductFormValues,
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: currentValidator as typeof productFormSchema,
+      onDynamic: ({ value }) => {
+        const result = (currentValidator ?? productFormSchema).safeParse(value);
+        if (result.success) return undefined;
+        const fields: Record<string, string> = {};
+        for (const issue of result.error.issues) {
+          const key = issue.path.map(String).join('.');
+          if (key && !fields[key]) fields[key] = issue.message;
+        }
+        return { form: 'Please fix the highlighted fields', fields };
+      },
       onDynamicAsyncDebounceMs: 500
     },
     onSubmit: () => {
@@ -289,7 +300,7 @@ export default function MultiStepProductForm() {
                       Next <Icons.chevronRight />
                     </>
                   }
-                  handleMovement={handleNext}
+                  handleMovement={() => void handleNext()}
                 />
               </div>
             )}

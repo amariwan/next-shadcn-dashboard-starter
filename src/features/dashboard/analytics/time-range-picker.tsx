@@ -20,11 +20,7 @@ const RANGES: Array<{ label: string; value: TimeRangeValue }> = [
   { label: '1Y', value: '1y' }
 ];
 
-export function TimeRangePicker({
-  value = '30d',
-  onChange,
-  className
-}: TimeRangePickerProps) {
+export function TimeRangePicker({ value = '30d', onChange, className }: TimeRangePickerProps) {
   const [selected, setSelected] = React.useState<TimeRangeValue>(value);
 
   const handleSelect = (val: TimeRangeValue) => {

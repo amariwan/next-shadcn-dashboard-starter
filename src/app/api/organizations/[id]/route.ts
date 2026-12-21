@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ACTIVE_ORG_COOKIE } from '@/lib/auth/organization';
-import { getSessionOr401, getMembershipWithPermissionOr403, err, toServiceErrorResponse } from '../_lib';
+import {
+  getSessionOr401,
+  getMembershipWithPermissionOr403,
+  err,
+  toServiceErrorResponse
+} from '../_lib';
 import {
   getOrganizationById,
   renameOrganizationById,
@@ -19,7 +24,11 @@ export async function GET(_request: NextRequest, { params }: Params) {
   const session = sessionOrError;
 
   // Verify membership & organization.read permission
-  const membershipOrError = await getMembershipWithPermissionOr403(id, session.user.id, 'organization.read');
+  const membershipOrError = await getMembershipWithPermissionOr403(
+    id,
+    session.user.id,
+    'organization.read'
+  );
   if (membershipOrError instanceof NextResponse) return membershipOrError;
   const membership = membershipOrError;
 
@@ -36,7 +45,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
         slug: organization.slug,
         image: organization.image,
         role: membership.role,
-        memberCount: organization._count.memberships
+        memberCount: organization['_count'].memberships
       }
     });
   } catch (error) {
@@ -50,10 +59,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (sessionOrError instanceof NextResponse) return sessionOrError;
   const session = sessionOrError;
 
-  const membershipOrError = await getMembershipWithPermissionOr403(id, session.user.id, 'organization.update');
+  const membershipOrError = await getMembershipWithPermissionOr403(
+    id,
+    session.user.id,
+    'organization.update'
+  );
   if (membershipOrError instanceof NextResponse) return membershipOrError;
 
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const parsed = renameOrganizationSchema.safeParse(body);
   if (!parsed.success) {
     return err(parsed.error.issues[0]?.message ?? 'Invalid input');
@@ -77,7 +90,11 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
   if (sessionOrError instanceof NextResponse) return sessionOrError;
   const session = sessionOrError;
 
-  const membershipOrError = await getMembershipWithPermissionOr403(id, session.user.id, 'organization.delete');
+  const membershipOrError = await getMembershipWithPermissionOr403(
+    id,
+    session.user.id,
+    'organization.delete'
+  );
   if (membershipOrError instanceof NextResponse) return membershipOrError;
 
   try {

@@ -29,7 +29,7 @@ function getIsValidRange(value: unknown): value is RangeValue {
 }
 
 interface DataTableSliderFilterProps<TData> {
-  column: Column<TData, unknown>;
+  column: Column<TData>;
   title?: string;
 }
 

@@ -106,7 +106,7 @@ export default function AdvancedFormPatterns() {
       members: [{ name: '', role: '' }],
       country: '',
       state: ''
-    } as AdvancedFormValues,
+    },
     validators: {
       onSubmit: advancedSchema
     },

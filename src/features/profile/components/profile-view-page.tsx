@@ -23,18 +23,19 @@ import { usePathname, useRouter } from '@/i18n/navigation';
 
 interface UserProfile {
   id: string;
-  name: string | null;
-  email: string | null;
+  name?: string | null;
+  email?: string | null;
   role: string;
   locale?: string | null;
 }
 
 function ProfileForm({ user }: { user: UserProfile }) {
-  const currentLocale = useLocale() as Locale;
+  const activeLocale = useLocale();
+  const currentLocale: Locale = locales.find((locale) => locale === activeLocale) ?? 'en';
   const router = useRouter();
   const pathname = usePathname();
   const [selectedLocale, setSelectedLocale] = useState<Locale>(
-    (user.locale as Locale) || currentLocale
+    locales.find((locale) => locale === user.locale) ?? currentLocale
   );
   const [isPending, startTransition] = useTransition();
 
@@ -113,7 +114,10 @@ function ProfileForm({ user }: { user: UserProfile }) {
                   <Label htmlFor='language'>{t('languagePreference')}</Label>
                   <Select
                     value={selectedLocale}
-                    onValueChange={(val) => setSelectedLocale(val as Locale)}
+                    onValueChange={(val) => {
+                      const nextLocale = locales.find((locale) => locale === val);
+                      if (nextLocale) setSelectedLocale(nextLocale);
+                    }}
                   >
                     <SelectTrigger id='language' className='w-full'>
                       <SelectValue placeholder={tCommon('language.selectLanguage')} />
@@ -130,9 +134,7 @@ function ProfileForm({ user }: { user: UserProfile }) {
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className='text-muted-foreground text-xs'>
-                    {t('languagePreferenceDesc')}
-                  </p>
+                  <p className='text-muted-foreground text-xs'>{t('languagePreferenceDesc')}</p>
                 </div>
                 <form.SubmitButton className='w-full' disabled={isPending}>
                   {isPending ? t('saving') : t('saveChanges')}
@@ -148,7 +150,7 @@ function ProfileForm({ user }: { user: UserProfile }) {
 
 export default function ProfileViewPage() {
   const { data: session } = useSession();
-  const user = session?.user as UserProfile | null;
+  const user: UserProfile | null = session?.user ?? null;
   const t = useTranslations('profile');
 
   if (!user) {

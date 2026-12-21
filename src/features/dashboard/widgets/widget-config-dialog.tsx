@@ -40,17 +40,18 @@ function WidgetConfigForm({
   onSave: (config: Record<string, unknown>) => void;
   onCancel: () => void;
 }) {
+  const config = widgetItem.config ?? {};
   const [customTitle, setCustomTitle] = React.useState<string>(
-    (widgetItem.config?.customTitle as string) || definition.title
+    typeof config.customTitle === 'string' ? config.customTitle : definition.title
   );
   const [targetGoal, setTargetGoal] = React.useState<string>(
-    (widgetItem.config?.targetGoal as string) || ''
+    typeof config.targetGoal === 'string' ? config.targetGoal : ''
   );
   const [timeRange, setTimeRange] = React.useState<string>(
-    (widgetItem.config?.timeRange as string) || '30d'
+    typeof config.timeRange === 'string' ? config.timeRange : '30d'
   );
   const [accentColor, setAccentColor] = React.useState<string>(
-    (widgetItem.config?.accentColor as string) || 'default'
+    typeof config.accentColor === 'string' ? config.accentColor : 'default'
   );
 
   const handleSave = () => {

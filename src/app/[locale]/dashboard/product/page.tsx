@@ -5,7 +5,7 @@ import { searchParamsCache } from '@/lib/searchparams';
 import { cn } from '@/lib/utils';
 import { Icons } from '@/components/icons';
 import { Link } from '@/i18n/navigation';
-import { SearchParams } from 'nuqs/server';
+import type { SearchParams } from 'nuqs/server';
 import { productInfoContent } from '@/config/infoconfig';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 

@@ -4,24 +4,25 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { z } from 'zod';
+
+const errorEnvelopeSchema = z.object({ error: z.string().optional() });
+
+async function errorMessageOf(response: Response, fallback: string): Promise<string> {
+  const raw: unknown = await response.json().catch(() => ({}));
+  const parsed = errorEnvelopeSchema.safeParse(raw);
+  return (parsed.success ? parsed.data.error : undefined) ?? fallback;
+}
 
 interface ResetPasswordContentProps {
-  token?: string;
+  token?: string | undefined;
 }
 
 export default function ResetPasswordContent({ token }: ResetPasswordContentProps) {
-  const [step, setStep] = useState<'request' | 'reset' | 'success'>(
-    token ? 'reset' : 'request'
-  );
+  const [step, setStep] = useState<'request' | 'reset' | 'success'>(token ? 'reset' : 'request');
   const [requestEmail, setRequestEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -60,8 +61,7 @@ export default function ResetPasswordContent({ token }: ResetPasswordContentProp
           body: JSON.stringify({ email: requestEmail })
         });
         if (!res.ok) {
-          const data = await res.json();
-          toast.error(data.error ?? 'Failed to send reset email');
+          toast.error(await errorMessageOf(res, 'Failed to send reset email'));
           return;
         }
         toast.success('Reset link sent if account exists');
@@ -77,12 +77,10 @@ export default function ResetPasswordContent({ token }: ResetPasswordContentProp
         <Card className='w-full max-w-md'>
           <CardHeader>
             <CardTitle>Forgot password</CardTitle>
-            <CardDescription>
-              Enter your email and we'll send you a reset link.
-            </CardDescription>
+            <CardDescription>Enter your email and we'll send you a reset link.</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleRequestReset} className='space-y-4'>
+            <form onSubmit={(event) => void handleRequestReset(event)} className='space-y-4'>
               <div className='space-y-2'>
                 <Label htmlFor='email'>Email</Label>
                 <Input
@@ -127,8 +125,7 @@ export default function ResetPasswordContent({ token }: ResetPasswordContentProp
         body: JSON.stringify({ token, password })
       });
       if (!res.ok) {
-        const data = await res.json();
-        toast.error(data.error ?? 'Failed to reset password');
+        toast.error(await errorMessageOf(res, 'Failed to reset password'));
         return;
       }
       setStep('success');
@@ -148,7 +145,7 @@ export default function ResetPasswordContent({ token }: ResetPasswordContentProp
           <CardDescription>Enter your new password below.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleResetPassword} className='space-y-4'>
+          <form onSubmit={(event) => void handleResetPassword(event)} className='space-y-4'>
             <div className='space-y-2'>
               <Label htmlFor='new-password'>New Password</Label>
               <Input

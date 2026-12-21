@@ -2,12 +2,7 @@ import type { OrgPermission } from '@/lib/auth/rbac';
 import type { NavItem } from '@/types';
 import type { z } from 'zod';
 
-export type FeatureCategory =
-  | 'core'
-  | 'analytics'
-  | 'collaboration'
-  | 'management'
-  | 'demo';
+export type FeatureCategory = 'core' | 'analytics' | 'collaboration' | 'management' | 'demo';
 
 export interface FeatureContext {
   orgsEnabled?: boolean;

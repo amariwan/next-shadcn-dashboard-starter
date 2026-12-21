@@ -48,7 +48,7 @@ export const useChatStore = create<ChatState>()(
         author: 'You',
         text: text.trim(),
         timestamp,
-        attachments: attachments?.length ? attachments : undefined
+        ...(attachments?.length ? { attachments } : {})
       };
 
       set({

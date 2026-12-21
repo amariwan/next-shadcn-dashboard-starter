@@ -1,7 +1,7 @@
 ---
 name: amariwan-shadcn-dashboard
 description: |
-     Guide for building features, pages, tables, forms, themes, and navigation in this Next.js 16 shadcn dashboard template. Use this skill whenever the user wants to add a new page, create a feature module, build a data table, add a form, configure navigation items, add a theme, set up RBAC access control, or work with the dashboard's patterns and conventions. Also triggers when adding routes under /dashboard, working with Clerk auth/orgs/billing, creating mock APIs, or modifying the sidebar. Even if the user doesn't mention "dashboard" explicitly — if they're adding UI, pages, or features to this project, use this skill.
+  Guide for building features, pages, tables, forms, themes, and navigation in this Next.js 16 shadcn dashboard template. Use this skill whenever the user wants to add a new page, create a feature module, build a data table, add a form, configure navigation items, add a theme, set up RBAC access control, or work with the dashboard's patterns and conventions. Also triggers when adding routes under /dashboard, working with Clerk auth/orgs/billing, creating mock APIs, or modifying the sidebar. Even if the user doesn't mention "dashboard" explicitly — if they're adding UI, pages, or features to this project, use this skill.
 ---
 
 # Dashboard Development Guide
@@ -58,10 +58,10 @@ import { fakeEntities, type Entity } from '@/constants/mock-api-entities';
 export type { Entity };
 
 export const entitiesQueryOptions = (filters: { page?: number; limit?: number; search?: string }) =>
-	queryOptions({
-		queryKey: ['entities', filters],
-		queryFn: () => fakeEntities.getEntities(filters),
-	});
+  queryOptions({
+    queryKey: ['entities', filters],
+    queryFn: () => fakeEntities.getEntities(filters)
+  });
 ```
 
 ### Server Prefetch + Client Hydration (Listing Component)
@@ -75,22 +75,22 @@ import { EntityTable, EntityTableSkeleton } from './entity-table';
 import { Suspense } from 'react';
 
 export default function EntityListingPage() {
-	const page = searchParamsCache.get('page');
-	const search = searchParamsCache.get('name');
-	const pageLimit = searchParamsCache.get('perPage');
+  const page = searchParamsCache.get('page');
+  const search = searchParamsCache.get('name');
+  const pageLimit = searchParamsCache.get('perPage');
 
-	const filters = { page, limit: pageLimit, ...(search && { search }) };
+  const filters = { page, limit: pageLimit, ...(search && { search }) };
 
-	const queryClient = getQueryClient();
-	void queryClient.prefetchQuery(entitiesQueryOptions(filters));
+  const queryClient = getQueryClient();
+  void queryClient.prefetchQuery(entitiesQueryOptions(filters));
 
-	return (
-		<HydrationBoundary state={dehydrate(queryClient)}>
-			<Suspense fallback={<EntityTableSkeleton />}>
-				<EntityTable />
-			</Suspense>
-		</HydrationBoundary>
-	);
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <Suspense fallback={<EntityTableSkeleton />}>
+        <EntityTable />
+      </Suspense>
+    </HydrationBoundary>
+  );
 }
 ```
 
@@ -106,30 +106,30 @@ import { entitiesQueryOptions } from '../../api/queries';
 import { columns } from './columns';
 
 export function EntityTable() {
-	const [page] = useQueryState('page', parseAsInteger.withDefault(1));
-	const [pageSize] = useQueryState('perPage', parseAsInteger.withDefault(10));
-	const [search] = useQueryState('name');
+  const [page] = useQueryState('page', parseAsInteger.withDefault(1));
+  const [pageSize] = useQueryState('perPage', parseAsInteger.withDefault(10));
+  const [search] = useQueryState('name');
 
-	const filters = { page, limit: pageSize, ...(search && { search }) };
+  const filters = { page, limit: pageSize, ...(search && { search }) };
 
-	const { data, isLoading } = useQuery(entitiesQueryOptions(filters));
+  const { data, isLoading } = useQuery(entitiesQueryOptions(filters));
 
-	const { table } = useDataTable({
-		data: data?.items ?? [],
-		columns,
-		pageCount: Math.ceil((data?.total_items ?? 0) / pageSize),
-		shallow: true, // URL changes stay client-side — React Query handles fetching
-		debounceMs: 500,
-		initialState: { columnPinning: { right: ['actions'] } },
-	});
+  const { table } = useDataTable({
+    data: data?.items ?? [],
+    columns,
+    pageCount: Math.ceil((data?.total_items ?? 0) / pageSize),
+    shallow: true, // URL changes stay client-side — React Query handles fetching
+    debounceMs: 500,
+    initialState: { columnPinning: { right: ['actions'] } }
+  });
 
-	if (isLoading) return <DataTableSkeleton columnCount={5} rowCount={10} filterCount={2} />;
+  if (isLoading) return <DataTableSkeleton columnCount={5} rowCount={10} filterCount={2} />;
 
-	return (
-		<DataTable table={table}>
-			<DataTableToolbar table={table} />
-		</DataTable>
-	);
+  return (
+    <DataTable table={table}>
+      <DataTableToolbar table={table} />
+    </DataTable>
+  );
 }
 ```
 
@@ -147,18 +147,18 @@ export function EntityTable() {
 const queryClient = useQueryClient();
 
 const createMutation = useMutation({
-	mutationFn: (data: Payload) => fakeEntities.createEntity(data),
-	onSuccess: () => {
-		queryClient.invalidateQueries({ queryKey: ['entities'] });
-		toast.success('Created successfully');
-		router.push('/dashboard/entities');
-	},
-	onError: () => toast.error('Failed to create'),
+  mutationFn: (data: Payload) => fakeEntities.createEntity(data),
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ['entities'] });
+    toast.success('Created successfully');
+    router.push('/dashboard/entities');
+  },
+  onError: () => toast.error('Failed to create')
 });
 
 // In useAppForm onSubmit:
 onSubmit: async ({ value }) => {
-	await createMutation.mutateAsync(payload);
+  await createMutation.mutateAsync(payload);
 };
 ```
 
@@ -179,14 +179,18 @@ export const metadata = { title: 'Dashboard: Entities' };
 type PageProps = { searchParams: Promise<SearchParams> };
 
 export default async function Page(props: PageProps) {
-	const searchParams = await props.searchParams;
-	searchParamsCache.parse(searchParams);
+  const searchParams = await props.searchParams;
+  searchParamsCache.parse(searchParams);
 
-	return (
-		<PageContainer scrollable={false} pageTitle='Entities' pageDescription='Manage entities (React Query + nuqs table pattern.)'>
-			<EntityListingPage />
-		</PageContainer>
-	);
+  return (
+    <PageContainer
+      scrollable={false}
+      pageTitle='Entities'
+      pageDescription='Manage entities (React Query + nuqs table pattern.)'
+    >
+      <EntityListingPage />
+    </PageContainer>
+  );
 }
 ```
 

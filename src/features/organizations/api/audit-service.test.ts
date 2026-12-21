@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach } from 'bun:test';
+import { z } from 'zod';
 import {
   sanitizeAuditMetadata,
   logAuditAction,
@@ -57,7 +58,7 @@ describe('AuditLog Service & Security Hardening', () => {
       expect(result).not.toBeNull();
 
       const items = result?.items as unknown[];
-      expect(items).toBeArray();
+      expect(Array.isArray(items)).toBe(true);
       expect((items[0] as Record<string, unknown>).token).toBe('[REDACTED]');
       expect((items[0] as Record<string, unknown>).user).toBe('alice');
       expect((items[1] as Record<string, unknown>).password).toBe('[REDACTED]');
@@ -191,7 +192,11 @@ describe('AuditLog Service & Security Hardening', () => {
       expect(secLog.action).toBe('security:unauthorized_attempt');
       expect(secLog.metadata).not.toBeNull();
 
-      const parsed = JSON.parse(secLog.metadata!);
+      const metadata = secLog.metadata;
+      if (metadata === null) throw new Error('expected audit metadata');
+      const parsed = z
+        .object({ authHeader: z.string(), clientIp: z.string() })
+        .parse(JSON.parse(metadata));
       expect(parsed.authHeader).toBe('[REDACTED]');
       expect(parsed.clientIp).toBe('127.0.0.1');
     });
@@ -295,7 +300,10 @@ describe('AuditLog Service & Security Hardening', () => {
       expect(page2.length).toBe(2);
 
       // Verify that page 1 and page 2 have non-overlapping items
-      expect(page1[0].id).not.toBe(page2[0].id);
+      const [firstPage1] = page1;
+      const [firstPage2] = page2;
+      if (!firstPage1 || !firstPage2) throw new Error('Expected non-empty audit log pages');
+      expect(firstPage1.id).not.toBe(firstPage2.id);
 
       const total = await countAuditLogs({
         userId: user.id,

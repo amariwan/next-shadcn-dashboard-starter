@@ -1,19 +1,15 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
 
 export const metadata: Metadata = {
   title: 'About'
 };
 
-export default async function AboutPage({
-  params
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   return (
-    <div className='min-h-screen px-4 py-12 sm:px-6 lg:px-8'>
+    <main className='min-h-screen px-4 py-12 sm:px-6 lg:px-8'>
       <div className='mx-auto max-w-3xl'>
         {/* Header */}
         <div className='mb-12 text-center'>
@@ -58,8 +54,8 @@ export default async function AboutPage({
               >
                 Auth.js
               </a>
-              , a self-hosted authentication solution. User credentials are stored in a local
-              SQLite database with bcrypt password hashing, keeping everything under your control.
+              , a self-hosted authentication solution. User credentials are stored in a local SQLite
+              database with bcrypt password hashing, keeping everything under your control.
             </p>
           </section>
 
@@ -82,6 +78,6 @@ export default async function AboutPage({
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

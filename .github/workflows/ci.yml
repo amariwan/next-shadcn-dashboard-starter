@@ -6,44 +6,101 @@ on:
   pull_request:
     branches: [master]
 
+# Least privilege: the pipeline only reads the repository. Jobs that need
+# more (none today) must declare it at job level.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
-  TURBO: 1
-  NEXT_PUBLIC_SENTRY_DISABLED: "true"
+  NEXT_TELEMETRY_DISABLED: '1'
+  NEXT_PUBLIC_SENTRY_DISABLED: 'true'
 
 jobs:
-  lint-and-typecheck:
-    name: Lint & TypeScript
+  quality:
+    name: Quality gates
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
 
-      - name: Install dependencies
-        run: bun install
+      # Only the package tarball cache is restored - never node_modules or
+      # build output - so a bad cache cannot hide a broken install. Bun still
+      # verifies every package against bun.lock.
+      - name: Cache Bun install artifacts
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
 
       - name: Prisma generate
         run: bunx prisma generate
 
-      - name: Lint (oxlint)
-        run: bun run lint
+      - name: Formatting
+        run: bun run format:check
 
-      - name: TypeScript type check
-        run: bunx tsc --noEmit
+      - name: Lint (warnings are failures)
+        run: bun run lint:strict
+
+      - name: Type safety
+        run: bun run typecheck
+
+      - name: Architecture
+        run: bun run arch
+
+      - name: Dead code and unused dependencies
+        run: bun run dead-code
+
+      - name: Documentation links
+        run: bun run docs:check
+
+      - name: Lint rule coverage
+        run: bun run lint:coverage
+
+      - name: Workflow configuration
+        run: bun run workflow:check
+
+      - name: Security governance (lifecycle scripts)
+        run: bun run security:check
+
+      - name: Dependency licenses
+        run: bun run licenses:check
+
+      - name: Unit and integration tests
+        run: bun run test
 
   build:
-    name: Production Build
+    name: Production build
     runs-on: ubuntu-latest
-    needs: lint-and-typecheck
+    needs: quality
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
 
-      - name: Install dependencies
-        run: bun install
+      - name: Cache Bun install artifacts
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
 
       - name: Prisma generate
         run: bunx prisma generate
@@ -51,18 +108,39 @@ jobs:
       - name: Build
         run: bun run build
 
-  test:
-    name: Tests
+      - name: Install Playwright browsers
+        run: bunx playwright install --with-deps chromium firefox webkit
+
+      - name: Browser, accessibility and authenticated tests (production server, isolated DB)
+        env:
+          PERF: '1'
+          E2E_AUTH: '1'
+          AUTH_SECRET: ci-only-test-secret
+          NEXTAUTH_SECRET: ci-only-test-secret
+          NEXTAUTH_URL: http://127.0.0.1:3100
+          DATABASE_URL: file:./prisma/dev.db
+        run: bunx playwright test e2e/smoke.spec.ts e2e/authenticated.spec.ts --workers=1
+
+  security:
+    name: Security
     runs-on: ubuntu-latest
-    needs: lint-and-typecheck
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
 
-      - name: Install dependencies
-        run: bun install
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
 
-      - name: Run tests (if any)
-        run: bun test 2>/dev/null || echo "No test suite configured"
+      - name: Dependency audit
+        run: bun audit
+
+      - name: Dependency review
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0

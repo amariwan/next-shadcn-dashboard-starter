@@ -5,11 +5,11 @@ import PageContainer from '@/components/layout/page-container';
 import { Button } from '@/components/ui/button';
 import { NotificationCard } from '@/components/ui/notification-card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useRouter } from '@/i18n/navigation';
+import { type AppRoute, useRouter } from '@/i18n/navigation';
 import { useNotificationStore } from '../utils/store';
 import { useTranslations } from 'next-intl';
 
-const actionRoutes: Record<string, string> = {
+const actionRoutes: Record<string, AppRoute> = {
   view: '/dashboard/workspaces',
   'view-product': '/dashboard/product',
   billing: '/dashboard/overview',
@@ -46,13 +46,13 @@ export default function NotificationsPage() {
             body={notification.body}
             status={notification.status}
             createdAt={notification.createdAt}
-            actions={notification.actions}
+            {...(notification.actions ? { actions: notification.actions } : {})}
             onMarkAsRead={markAsRead}
             onAction={(notifId, actionId) => {
               const route = actionRoutes[actionId];
               if (route) {
                 markAsRead(notifId);
-                router.push(route as any);
+                router.push(route);
               }
             }}
           />

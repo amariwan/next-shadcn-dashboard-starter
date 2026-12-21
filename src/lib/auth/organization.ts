@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
-import { PrismaClient } from '@prisma/client';
-import { PrismaLibSql } from '@prisma/adapter-libsql';
-import path from 'path';
+import type { PrismaClient } from '@prisma/client';
+import { getPrisma } from '@/lib/prisma';
+import { isOrgRole } from './rbac';
 
 export const ACTIVE_ORG_COOKIE = 'active-org-id';
 
@@ -15,25 +15,8 @@ export interface SessionOrganization {
   role: OrgRole;
 }
 
-function getDbUrl(): string {
-  const raw = process.env.DATABASE_URL || 'file:./prisma/dev.db';
-  // Keep the resolved path statically scoped (Turbopack build requirement).
-  if (raw === 'file:./prisma/dev.db' || raw === 'file:prisma/dev.db') {
-    return `file:${path.join(process.cwd(), 'prisma', 'dev.db')}`;
-  }
-  return raw;
-}
-
-const globalForOrgPrisma = globalThis as unknown as {
-  orgPrisma?: PrismaClient;
-};
-
 export function getOrgPrisma(): PrismaClient {
-  if (!globalForOrgPrisma.orgPrisma) {
-    const adapter = new PrismaLibSql({ url: getDbUrl() }) as any;
-    globalForOrgPrisma.orgPrisma = new PrismaClient({ adapter });
-  }
-  return globalForOrgPrisma.orgPrisma;
+  return getPrisma();
 }
 
 async function readActiveOrgCookie(): Promise<string | null> {
@@ -69,7 +52,7 @@ export async function getSessionOrganizations(userId: string): Promise<{
     name: m.organization.name,
     slug: m.organization.slug,
     image: m.organization.image,
-    role: m.role as OrgRole
+    role: isOrgRole(m.role) ? m.role : 'member'
   }));
 
   if (organizations.length === 0) {
@@ -77,7 +60,14 @@ export async function getSessionOrganizations(userId: string): Promise<{
   }
 
   const cookieOrgId = await readActiveOrgCookie();
-  const active = organizations.find((o) => o.id === cookieOrgId) ?? organizations[0];
+  const [firstOrg] = organizations;
+  if (!firstOrg) {
+    return { organizations, activeOrgId: null, activeOrgRole: null };
+  }
+  const active = organizations.find((o) => o.id === cookieOrgId) ?? firstOrg;
+  if (!active) {
+    return { organizations, activeOrgId: null, activeOrgRole: null };
+  }
 
   return {
     organizations,

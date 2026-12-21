@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useRef } from 'react';
+import { type FormEvent, useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Attachment, Conversation } from '../utils/types';
 import { ChatHeader } from './chat-header';
@@ -31,6 +31,7 @@ export function ChatArea({
   const liveRegionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (conversation.messages.length === 0) return;
     if (!messagesContainerRef.current) return;
     const container = messagesContainerRef.current;
     const behavior = shouldReduceMotion ? 'auto' : 'smooth';
@@ -44,7 +45,7 @@ export function ChatArea({
     } else {
       scrollToBottom();
     }
-  }, [conversation.messages, conversation.id, shouldReduceMotion]);
+  }, [conversation.messages, shouldReduceMotion]);
 
   useEffect(() => {
     if (!liveRegionRef.current) return;

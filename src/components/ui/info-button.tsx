@@ -21,13 +21,7 @@ export function InfoButton({
 }: InfoButtonProps) {
   const { setContent, setOpen } = useInfobar();
 
-  // Set content on mount so the infobar has it ready, but don't force it open
-  const contentRef = React.useRef(content);
-  contentRef.current = content;
-
-  React.useEffect(() => {
-    setContent(contentRef.current);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Content is set on click to avoid effect-driven state updates.
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     setContent(content);

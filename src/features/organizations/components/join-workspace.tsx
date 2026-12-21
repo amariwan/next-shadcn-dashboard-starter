@@ -19,7 +19,7 @@ export function JoinWorkspace({ token }: { token: string }) {
   const accept = useMutation({
     mutationFn: () => acceptInvitation(token),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
       router.push(`/dashboard/workspaces/${res.organizationId}`);
       router.refresh();
     }

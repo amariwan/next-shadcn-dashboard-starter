@@ -1,17 +1,20 @@
 import { queryOptions } from '@tanstack/react-query';
+import { z } from 'zod';
 
-export type Pokemon = {
-  id: number;
-  name: string;
-  sprites: {
-    front_shiny: string;
-    front_default: string;
-  };
-  types: { type: { name: string } }[];
-  stats: { base_stat: number; stat: { name: string } }[];
-  height: number;
-  weight: number;
-};
+const pokemonSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  sprites: z.object({
+    front_shiny: z.string(),
+    front_default: z.string()
+  }),
+  types: z.array(z.object({ type: z.object({ name: z.string() }) })),
+  stats: z.array(z.object({ base_stat: z.number(), stat: z.object({ name: z.string() }) })),
+  height: z.number(),
+  weight: z.number()
+});
+
+export type Pokemon = z.infer<typeof pokemonSchema>;
 
 export const pokemonOptions = (id: number = 25) =>
   queryOptions({
@@ -19,6 +22,7 @@ export const pokemonOptions = (id: number = 25) =>
     queryFn: async (): Promise<Pokemon> => {
       const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
       if (!response.ok) throw new Error('Failed to fetch pokemon');
-      return response.json();
+      const body: unknown = await response.json();
+      return pokemonSchema.parse(body);
     }
   });

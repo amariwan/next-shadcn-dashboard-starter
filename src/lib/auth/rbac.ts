@@ -1,19 +1,24 @@
-export type OrgRole = 'owner' | 'admin' | 'member';
+export const ORG_ROLES = ['owner', 'admin', 'member'] as const;
+export type OrgRole = (typeof ORG_ROLES)[number];
 
-export type SystemRole = 'admin' | 'user';
+export const SYSTEM_ROLES = ['admin', 'user'] as const;
+export type SystemRole = (typeof SYSTEM_ROLES)[number];
 
-export type OrgPermission =
-  | 'organization.read'
-  | 'organization.update'
-  | 'organization.delete'
-  | 'members.read'
-  | 'members.manage'
-  | 'roles.manage'
-  | 'invitations.read'
-  | 'invitations.manage'
-  | 'audit.read';
+export const ORG_PERMISSIONS = [
+  'organization.read',
+  'organization.update',
+  'organization.delete',
+  'members.read',
+  'members.manage',
+  'roles.manage',
+  'invitations.read',
+  'invitations.manage',
+  'audit.read'
+] as const;
+export type OrgPermission = (typeof ORG_PERMISSIONS)[number];
 
-export type SystemPermission = 'system.admin' | 'audit.read:all';
+export const SYSTEM_PERMISSIONS = ['system.admin', 'audit.read:all'] as const;
+export type SystemPermission = (typeof SYSTEM_PERMISSIONS)[number];
 
 /**
  * Static permission definitions per organization role.
@@ -71,13 +76,19 @@ export type MembershipWithOrg = {
  * Returns all permissions granted to an organization role.
  * Enforces Default Deny for unknown, null, or undefined roles.
  */
-export function getOrgPermissions(
-  role: OrgRole | string | null | undefined
-): readonly OrgPermission[] {
-  if (!role || !(role in ROLE_PERMISSIONS)) {
+export function isOrgRole(role: string): role is OrgRole {
+  return (ORG_ROLES as readonly string[]).includes(role);
+}
+
+export function isSystemRole(role: string): role is SystemRole {
+  return (SYSTEM_ROLES as readonly string[]).includes(role);
+}
+
+export function getOrgPermissions(role: string | null | undefined): readonly OrgPermission[] {
+  if (!role || !isOrgRole(role)) {
     return [];
   }
-  return ROLE_PERMISSIONS[role as OrgRole];
+  return ROLE_PERMISSIONS[role];
 }
 
 /**
@@ -85,13 +96,13 @@ export function getOrgPermissions(
  * Default Deny for missing or unknown roles.
  */
 export function hasOrgPermission(
-  role: OrgRole | string | null | undefined,
+  role: string | null | undefined,
   permission: OrgPermission
 ): boolean {
-  if (!role || !(role in ROLE_PERMISSIONS)) {
+  if (!role || !isOrgRole(role)) {
     return false;
   }
-  return ROLE_PERMISSIONS[role as OrgRole].includes(permission);
+  return ROLE_PERMISSIONS[role].includes(permission);
 }
 
 /**
@@ -99,13 +110,13 @@ export function hasOrgPermission(
  * Default Deny: only explicit system admin grants.
  */
 export function hasSystemPermission(
-  role: SystemRole | string | null | undefined,
+  role: string | null | undefined,
   permission: SystemPermission
 ): boolean {
-  if (!role || !(role in SYSTEM_ROLE_PERMISSIONS)) {
+  if (!role || !isSystemRole(role)) {
     return false;
   }
-  return SYSTEM_ROLE_PERMISSIONS[role as SystemRole].includes(permission);
+  return SYSTEM_ROLE_PERMISSIONS[role].includes(permission);
 }
 
 /**
@@ -116,9 +127,9 @@ export function hasSystemPermission(
  * - Members cannot modify any roles.
  */
 export function canAssignRole(
-  actorRole: OrgRole | string | null | undefined,
-  targetCurrentRole: OrgRole | string | null | undefined,
-  newRole: OrgRole | string
+  actorRole: string | null | undefined,
+  targetCurrentRole: string | null | undefined,
+  newRole: string
 ): boolean {
   if (actorRole !== 'owner' && actorRole !== 'admin') {
     return false;
@@ -150,8 +161,8 @@ export function canAssignRole(
  * - Owners can remove any member or other owner (last owner protection is enforced in DB check).
  */
 export function canRemoveMember(
-  actorRole: OrgRole | string | null | undefined,
-  targetRole: OrgRole | string | null | undefined,
+  actorRole: string | null | undefined,
+  targetRole: string | null | undefined,
   isSelf: boolean
 ): boolean {
   if (isSelf) {
@@ -176,10 +187,7 @@ export function canRemoveMember(
  * - Only owner can invite another owner.
  * - Admins can invite admin and member.
  */
-export function canInviteRole(
-  actorRole: OrgRole | string | null | undefined,
-  roleToInvite: OrgRole | string
-): boolean {
+export function canInviteRole(actorRole: string | null | undefined, roleToInvite: string): boolean {
   if (actorRole !== 'owner' && actorRole !== 'admin') {
     return false;
   }

@@ -11,7 +11,7 @@ import {
   CardAction
 } from '@/components/ui/card';
 import {
-  ChartConfig,
+  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent
@@ -91,7 +91,11 @@ export function LineChartCard({
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className='aspect-auto h-[240px] w-full'>
-          <LineChart accessibilityLayer data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <LineChart
+            accessibilityLayer
+            data={data}
+            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+          >
             <CartesianGrid vertical={false} strokeDasharray='3 3' className='stroke-muted' />
             <XAxis
               dataKey='label'

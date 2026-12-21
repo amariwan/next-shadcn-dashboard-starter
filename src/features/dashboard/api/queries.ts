@@ -1,7 +1,26 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { DashboardLayoutData, WidgetLayoutItem } from '../widgets/types';
-import type { GetLayoutResponse } from './types';
-import type { DashboardMetrics } from './metrics-service';
+import {
+  dashboardMetricsResponseSchema,
+  errorEnvelopeSchema,
+  getLayoutResponseSchema,
+  layoutEnvelopeSchema,
+  type DashboardMetrics,
+  type GetLayoutResponse
+} from './types';
+
+async function readJson(response: Response): Promise<unknown> {
+  const body: unknown = await response.json();
+  return body;
+}
+
+async function readJsonOrEmpty(response: Response): Promise<unknown> {
+  try {
+    return await readJson(response);
+  } catch {
+    return {};
+  }
+}
 
 export const dashboardLayoutKeys = {
   all: ['dashboard-layout'] as const,
@@ -11,8 +30,7 @@ export const dashboardLayoutKeys = {
 
 export const dashboardMetricsKeys = {
   all: ['dashboard-metrics'] as const,
-  metrics: (orgId?: string | null) =>
-    [...dashboardMetricsKeys.all, orgId ?? 'personal'] as const
+  metrics: (orgId?: string | null) => [...dashboardMetricsKeys.all, orgId ?? 'personal'] as const
 };
 
 export async function fetchDashboardMetrics(
@@ -25,7 +43,7 @@ export async function fetchDashboardMetrics(
   if (!res.ok) {
     throw new Error('Failed to load dashboard metrics');
   }
-  const data = await res.json();
+  const data = dashboardMetricsResponseSchema.parse(await readJson(res));
   return data.metrics;
 }
 
@@ -48,7 +66,7 @@ export async function fetchDashboardLayout(
   if (!res.ok) {
     throw new Error('Failed to load dashboard layout');
   }
-  return res.json();
+  return getLayoutResponseSchema.parse(await readJson(res));
 }
 
 export async function saveDashboardLayoutApi({
@@ -57,7 +75,7 @@ export async function saveDashboardLayoutApi({
   dashboardId = 'overview'
 }: {
   items: WidgetLayoutItem[];
-  organizationId?: string | null;
+  organizationId?: string | null | undefined;
   dashboardId?: string;
 }): Promise<DashboardLayoutData> {
   const res = await fetch('/api/dashboard/layout', {
@@ -66,18 +84,19 @@ export async function saveDashboardLayoutApi({
     body: JSON.stringify({ items, organizationId, dashboardId })
   });
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || 'Failed to save dashboard layout');
+    const data = errorEnvelopeSchema.safeParse(await readJsonOrEmpty(res));
+    throw new Error(
+      (data.success ? data.data.error : undefined) || 'Failed to save dashboard layout'
+    );
   }
-  const data = await res.json();
-  return data.layout;
+  return layoutEnvelopeSchema.parse(await readJson(res)).layout;
 }
 
 export async function resetDashboardLayoutApi({
   organizationId,
   dashboardId = 'overview'
 }: {
-  organizationId?: string | null;
+  organizationId?: string | null | undefined;
   dashboardId?: string;
 }): Promise<DashboardLayoutData> {
   const params = new URLSearchParams();
@@ -90,8 +109,7 @@ export async function resetDashboardLayoutApi({
   if (!res.ok) {
     throw new Error('Failed to reset dashboard layout');
   }
-  const data = await res.json();
-  return data.layout;
+  return layoutEnvelopeSchema.parse(await readJson(res)).layout;
 }
 
 export const dashboardLayoutQueryOptions = (

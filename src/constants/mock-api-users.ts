@@ -4,6 +4,7 @@
 
 import { faker } from '@faker-js/faker';
 import { matchSorter } from 'match-sorter';
+import { z } from 'zod';
 
 export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -20,27 +21,28 @@ export type User = {
 };
 
 // Mock user data store
+function generateRandomUserData(id: number): User {
+  const roles = ['Developer', 'Designer', 'Manager', 'QA', 'DevOps', 'Product Owner'];
+  const statuses = ['Active', 'Inactive', 'Invited'];
+
+  return {
+    id,
+    first_name: faker.person.firstName(),
+    last_name: faker.person.lastName(),
+    email: faker.internet.email(),
+    phone: faker.phone.number({ style: 'national' }),
+    status: faker.helpers.arrayElement(statuses),
+    role: faker.helpers.arrayElement(roles),
+    created_at: faker.date.between({ from: '2022-01-01', to: '2023-12-31' }).toISOString(),
+    updated_at: faker.date.recent().toISOString()
+  };
+}
+
 export const fakeUsers = {
   records: [] as User[],
 
   initialize() {
     const sampleUsers: User[] = [];
-    function generateRandomUserData(id: number): User {
-      const roles = ['Developer', 'Designer', 'Manager', 'QA', 'DevOps', 'Product Owner'];
-      const statuses = ['Active', 'Inactive', 'Invited'];
-
-      return {
-        id,
-        first_name: faker.person.firstName(),
-        last_name: faker.person.lastName(),
-        email: faker.internet.email(),
-        phone: faker.phone.number({ style: 'national' }),
-        status: faker.helpers.arrayElement(statuses),
-        role: faker.helpers.arrayElement(roles),
-        created_at: faker.date.between({ from: '2022-01-01', to: '2023-12-31' }).toISOString(),
-        updated_at: faker.date.recent().toISOString()
-      };
-    }
 
     for (let i = 1; i <= 50; i++) {
       sampleUsers.push(generateRandomUserData(i));
@@ -49,7 +51,13 @@ export const fakeUsers = {
     this.records = sampleUsers;
   },
 
-  async getAll({ roles = [], search }: { roles?: string[]; search?: string }) {
+  async getAll({
+    roles = [],
+    search
+  }: {
+    roles?: string[] | undefined;
+    search?: string | undefined;
+  }) {
     let users = [...this.records];
 
     if (roles.length > 0) {
@@ -69,8 +77,13 @@ export const fakeUsers = {
     await delay(800);
 
     const newUser: User = {
-      ...data,
       id: this.records.length + 1,
+      email: data.email,
+      first_name: data.first_name,
+      last_name: data.last_name,
+      phone: data.phone,
+      status: data.status,
+      role: data.role,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -89,12 +102,13 @@ export const fakeUsers = {
 
     const index = this.records.findIndex((user) => user.id === id);
 
-    if (index === -1) {
+    const existing = this.records[index];
+    if (!existing) {
       return { success: false, message: `User with ID ${id} not found` };
     }
 
     this.records[index] = {
-      ...this.records[index],
+      ...existing,
       ...data,
       updated_at: new Date().toISOString()
     };
@@ -130,28 +144,28 @@ export const fakeUsers = {
     search,
     sort
   }: {
-    page?: number;
-    limit?: number;
-    roles?: string | string[];
-    search?: string;
-    sort?: string;
+    page?: number | undefined;
+    limit?: number | undefined;
+    roles?: string | string[] | undefined;
+    search?: string | undefined;
+    sort?: string | undefined;
   }) {
     await delay(800);
-    const rolesArray = roles ? (Array.isArray(roles) ? roles : String(roles).split(/[.,]/)) : [];
+    const rolesArray = roles ? (Array.isArray(roles) ? roles : roles.split(/[.,]/)) : [];
     const allUsers = await this.getAll({
       roles: rolesArray,
-      search
+      ...(search ? { search } : {})
     });
 
     // Sorting
     if (sort) {
       try {
-        const sortItems = JSON.parse(sort) as {
-          id: string;
-          desc: boolean;
-        }[];
-        if (sortItems.length > 0) {
-          const { id, desc } = sortItems[0];
+        const sortItems = z
+          .array(z.object({ id: z.string(), desc: z.boolean() }))
+          .parse(JSON.parse(sort));
+        const firstSort = sortItems[0];
+        if (firstSort) {
+          const { id, desc } = firstSort;
           allUsers.sort((a, b) => {
             // Handle computed 'name' column
             const aVal =
@@ -161,8 +175,16 @@ export const fakeUsers = {
             if (typeof aVal === 'number' && typeof bVal === 'number') {
               return desc ? bVal - aVal : aVal - bVal;
             }
-            const aStr = String(aVal ?? '').toLowerCase();
-            const bStr = String(bVal ?? '').toLowerCase();
+            const aStr = (
+              typeof aVal === 'string' || typeof aVal === 'number' || typeof aVal === 'boolean'
+                ? String(aVal)
+                : ''
+            ).toLowerCase();
+            const bStr = (
+              typeof bVal === 'string' || typeof bVal === 'number' || typeof bVal === 'boolean'
+                ? String(bVal)
+                : ''
+            ).toLowerCase();
             return desc ? bStr.localeCompare(aStr) : aStr.localeCompare(bStr);
           });
         }

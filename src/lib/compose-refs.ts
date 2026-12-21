@@ -14,6 +14,7 @@ function setRef<T>(ref: PossibleRef<T>, value: T) {
   if (ref !== null && ref !== undefined) {
     ref.current = value;
   }
+  return undefined;
 }
 
 /**
@@ -47,6 +48,7 @@ function composeRefs<T>(...refs: PossibleRef<T>[]): React.RefCallback<T> {
         }
       };
     }
+    return undefined;
   };
 }
 
@@ -55,9 +57,8 @@ function composeRefs<T>(...refs: PossibleRef<T>[]): React.RefCallback<T> {
  * Accepts callback refs and RefObject(s)
  */
 function useComposedRefs<T>(...refs: PossibleRef<T>[]): React.RefCallback<T> {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: we want to memoize by all values
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: memoize by all ref values
-  return React.useCallback(composeRefs(...refs), refs);
+  // Variadic ref composition; memoization would fight React Compiler here and refs are cheap.
+  return composeRefs(...refs);
 }
 
 export { composeRefs, useComposedRefs };

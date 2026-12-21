@@ -8,8 +8,8 @@ FROM node:${NODE_VERSION} AS dependencies
 
 WORKDIR /app
 
-# Install bun to use bun.lock for dependency resolution
-RUN npm install -g bun
+# Use Bun for dependency resolution and project scripts (bun.lock is canonical)
+COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 
 # Copy package-related files to leverage Docker cache
 COPY package.json bun.lock* ./
@@ -40,7 +40,7 @@ ARG NEXT_PUBLIC_SENTRY_DISABLED=true
 
 ENV BUILD_STANDALONE=true
 
-RUN npm run build
+RUN bun run build
 
 # ============================================
 # Stage 3: Production runner

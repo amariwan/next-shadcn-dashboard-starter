@@ -23,9 +23,7 @@ export default function OverViewLayout({
     <PageContainer>
       <div className='flex flex-1 flex-col space-y-4'>
         <div className='flex items-center justify-between'>
-          <h2 className='text-2xl font-bold tracking-tight'>
-            {tAuth('signInTitle')} 👋
-          </h2>
+          <h2 className='text-2xl font-bold tracking-tight'>{tAuth('signInTitle')} 👋</h2>
         </div>
 
         <Tabs defaultValue='overview' className='space-y-4'>

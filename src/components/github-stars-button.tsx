@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { z } from 'zod';
 import { cn } from '@/lib/utils';
 
 // ─── GitHub API helpers (self-contained) ─────────────────────────────────────
@@ -11,19 +12,23 @@ interface GitHubRepo {
   stars: number;
 }
 
+const gitHubRepoSchema = z.object({
+  full_name: z.string().min(1),
+  stargazers_count: z.number().int().nonnegative()
+});
+
 async function fetchGitHubRepo(owner: string, repo: string): Promise<GitHubRepo | null> {
   try {
     const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
       headers: { Accept: 'application/vnd.github.v3+json' }
     });
     if (!response.ok) return null;
-    const data = await response.json();
-    if (typeof data.full_name !== 'string' || typeof data.stargazers_count !== 'number') {
-      return null;
-    }
+    const raw: unknown = await response.json();
+    const parsed = gitHubRepoSchema.safeParse(raw);
+    if (!parsed.success) return null;
     return {
-      fullName: data.full_name,
-      stars: data.stargazers_count
+      fullName: parsed.data.full_name,
+      stars: parsed.data.stargazers_count
     };
   } catch {
     return null;
@@ -126,12 +131,11 @@ function GitHubStarsButton({
   const [fullName, setFullName] = React.useState(`${owner}/${repo}`);
 
   React.useEffect(() => {
-    if (starsProp != null) {
-      setStars(starsProp);
-      return;
-    }
     let cancelled = false;
-    fetchGitHubRepo(owner, repo).then((data) => {
+    if (starsProp != null) {
+      return undefined;
+    }
+    void fetchGitHubRepo(owner, repo).then((data) => {
       if (cancelled) return;
       if (data) {
         setStars(data.stars);
@@ -142,6 +146,8 @@ function GitHubStarsButton({
       cancelled = true;
     };
   }, [owner, repo, starsProp]);
+
+  const resolvedStars = starsProp ?? stars;
 
   return (
     <a
@@ -155,10 +161,10 @@ function GitHubStarsButton({
     >
       <GitHubIcon iconStyle={iconStyle} className='shrink-0' />
       {showRepo && <span>{fullName}</span>}
-      {stars !== null && (
+      {resolvedStars !== null && (
         <>
           {showRepo && <span className='bg-border h-3.5 w-px shrink-0' aria-hidden='true' />}
-          <span className='tabular-nums'>{formatCount(stars)}</span>
+          <span className='tabular-nums'>{formatCount(resolvedStars ?? 0)}</span>
         </>
       )}
     </a>

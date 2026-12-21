@@ -1,10 +1,6 @@
 import { describe, expect, it, beforeEach } from 'bun:test';
 import { getOrgPrisma } from '@/lib/auth/organization';
-import {
-  getDashboardLayout,
-  saveDashboardLayout,
-  resetDashboardLayout
-} from './service';
+import { getDashboardLayout, saveDashboardLayout, resetDashboardLayout } from './service';
 import type { WidgetLayoutItem } from '../widgets/types';
 
 describe('Dashboard Layout Persistence & Tenant Isolation', () => {
@@ -87,8 +83,8 @@ describe('Dashboard Layout Persistence & Tenant Isolation', () => {
     });
 
     expect(saved.items.length).toBe(2);
-    expect(saved.items[0].size).toBe('medium');
-    expect(saved.items[1].size).toBe('large');
+    expect(saved.items[0]!).toMatchObject({ size: 'medium' });
+    expect(saved.items[1]!).toMatchObject({ size: 'large' });
 
     // Retrieve saved layout
     const retrieved = await getDashboardLayout({
@@ -99,13 +95,11 @@ describe('Dashboard Layout Persistence & Tenant Isolation', () => {
 
     expect(retrieved.isDefault).toBe(false);
     expect(retrieved.layout.items.length).toBe(2);
-    expect(retrieved.layout.items[0].id).toBe('kpi-revenue');
+    expect(retrieved.layout.items[0]!).toMatchObject({ id: 'kpi-revenue' });
   });
 
   it('strictly isolates dashboard layouts between organizations (Tenant Isolation)', async () => {
-    const alphaItems: WidgetLayoutItem[] = [
-      { id: 'kpi-growth', size: 'small' }
-    ];
+    const alphaItems: WidgetLayoutItem[] = [{ id: 'kpi-growth', size: 'small' }];
 
     await saveDashboardLayout({
       userId: user1.id,
@@ -126,9 +120,7 @@ describe('Dashboard Layout Persistence & Tenant Isolation', () => {
   });
 
   it('strictly isolates dashboard layouts between users in the same organization (User Isolation)', async () => {
-    const user1Items: WidgetLayoutItem[] = [
-      { id: 'chart-line', size: 'large' }
-    ];
+    const user1Items: WidgetLayoutItem[] = [{ id: 'chart-line', size: 'large' }];
 
     await saveDashboardLayout({
       userId: user1.id,
@@ -174,11 +166,9 @@ describe('Dashboard Layout Persistence & Tenant Isolation', () => {
   });
 
   it('validates layout item schema and rejects invalid widget size', async () => {
-    const invalidItems = [
-      { id: 'kpi-revenue', size: 'gigantic-size' as unknown }
-    ];
+    const invalidItems = [{ id: 'kpi-revenue', size: 'gigantic-size' as unknown }];
 
-    expect(
+    await expect(
       saveDashboardLayout({
         userId: user1.id,
         organizationId: orgAlpha.id,

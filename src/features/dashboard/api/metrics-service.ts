@@ -1,26 +1,5 @@
 import { getOrgPrisma } from '@/lib/auth/organization';
-
-export interface DashboardMetrics {
-  workspace: {
-    id: string | null;
-    totalMembers: number;
-    pendingInvites: number;
-    auditEventCount: number;
-  };
-  user: {
-    organizationCount: number;
-  };
-  analytics: {
-    activeSessionsEstimate: number;
-    activityTrendPercent: number;
-    complianceScore: number;
-  };
-  system: {
-    status: 'healthy' | 'degraded' | 'offline';
-    uptimeSeconds: number;
-    database: string;
-  };
-}
+import type { DashboardMetrics } from './types';
 
 /**
  * Aggregates real metrics from the database for the active workspace and user.

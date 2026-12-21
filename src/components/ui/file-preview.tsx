@@ -23,7 +23,7 @@ export interface FilePreviewProps {
 
 const getFileExtension = (fileName: string): string => {
   const parts = fileName.split('.');
-  return parts.length > 1 ? parts[parts.length - 1] : '';
+  return parts.length > 1 ? (parts[parts.length - 1] ?? '') : '';
 };
 
 const getFileIcon = (fileType: string, fileName: string) => {
@@ -92,14 +92,15 @@ const getFormattedFileType = (fileType: string, fileName: string): string => {
     return ext || 'FILE';
   }
 
-  const cleanType = typePart
-    .replace('vnd.openxmlformats-officedocument.', '')
-    .replace('vnd.ms-', '')
-    .replace('x-', '')
-    .replace('document.', '')
-    .replace('presentation.', '')
-    .replace('application.', '')
-    .split('.')[0];
+  const cleanType =
+    typePart
+      .replace('vnd.openxmlformats-officedocument.', '')
+      .replace('vnd.ms-', '')
+      .replace('x-', '')
+      .replace('document.', '')
+      .replace('presentation.', '')
+      .replace('application.', '')
+      .split('.')[0] ?? 'file';
 
   return cleanType.toUpperCase().substring(0, 8);
 };

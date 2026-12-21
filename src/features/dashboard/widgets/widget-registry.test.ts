@@ -21,7 +21,7 @@ describe('Widget Registry & Modular Dashboard Widgets', () => {
 
   it('provides a default dashboard layout with valid widgets', () => {
     const defaultLayout = widgetRegistry.getDefaultLayout();
-    expect(defaultLayout.items).toBeArray();
+    expect(Array.isArray(defaultLayout.items)).toBe(true);
     expect(defaultLayout.items.length).toBeGreaterThanOrEqual(8);
 
     for (const item of defaultLayout.items) {

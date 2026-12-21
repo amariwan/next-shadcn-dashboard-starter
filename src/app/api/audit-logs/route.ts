@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  getSessionOr401,
-  getMembershipOr403,
-  err
-} from '@/app/api/organizations/_lib';
+import { getSessionOr401, getMembershipOr403, err } from '@/app/api/organizations/_lib';
 import { getSessionOrganizations } from '@/lib/auth/organization';
 import { hasOrgPermission, hasSystemPermission } from '@/lib/auth/rbac';
 import {
@@ -34,11 +30,7 @@ export async function GET(request: NextRequest) {
 
   if (requestedOrgId) {
     // Verify that the user is an authorized member of the requested organization
-    const membershipOrError = await getMembershipOr403(
-      requestedOrgId,
-      session.user.id,
-      'member'
-    );
+    const membershipOrError = await getMembershipOr403(requestedOrgId, session.user.id, 'member');
     if (membershipOrError instanceof NextResponse) {
       return membershipOrError;
     }
@@ -60,8 +52,9 @@ export async function GET(request: NextRequest) {
     }
   } else {
     // If no org ID is explicitly passed, scope to user's active organization
-    const { organizations, activeOrgId, activeOrgRole } =
-      await getSessionOrganizations(session.user.id);
+    const { organizations, activeOrgId, activeOrgRole } = await getSessionOrganizations(
+      session.user.id
+    );
 
     if (activeOrgId) {
       targetOrgId = activeOrgId;
@@ -74,12 +67,13 @@ export async function GET(request: NextRequest) {
       }
     } else if (organizations.length > 0) {
       // Fallback to first membership
-      targetOrgId = organizations[0].id;
-      const canReadOrgAudit = hasOrgPermission(organizations[0].role, 'audit.read');
-
-      if (canReadOrgAudit || isSystemAdmin) {
-        effectiveUserId = requestedUserId;
+      const firstOrg = organizations[0];
+      if (firstOrg) {
+        targetOrgId = firstOrg.id;
+        const canReadOrgAudit = hasOrgPermission(firstOrg.role, 'audit.read');
+        effectiveUserId = canReadOrgAudit || isSystemAdmin ? requestedUserId : session.user.id;
       } else {
+        targetOrgId = null;
         effectiveUserId = session.user.id;
       }
     } else {
@@ -92,19 +86,16 @@ export async function GET(request: NextRequest) {
   try {
     const filters = {
       organizationId: targetOrgId,
-      userId: effectiveUserId,
-      action,
-      entityType,
-      search,
+      ...(effectiveUserId ? { userId: effectiveUserId } : {}),
+      ...(action ? { action } : {}),
+      ...(entityType ? { entityType } : {}),
+      ...(search ? { search } : {}),
       page,
       limit,
-      cursor
+      ...(cursor ? { cursor } : {})
     };
 
-    const [logs, total] = await Promise.all([
-      listAuditLogs(filters),
-      countAuditLogs(filters)
-    ]);
+    const [logs, total] = await Promise.all([listAuditLogs(filters), countAuditLogs(filters)]);
 
     const pageCount = Math.ceil(total / limit);
 
@@ -113,7 +104,13 @@ export async function GET(request: NextRequest) {
         let parsedMetadata: Record<string, unknown> | null = null;
         if (l.metadata) {
           try {
-            parsedMetadata = JSON.parse(l.metadata);
+            const parsed: unknown = JSON.parse(l.metadata);
+            parsedMetadata =
+              typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+                ? Object.fromEntries(
+                    Object.entries(parsed).map(([key, value]): [string, unknown] => [key, value])
+                  )
+                : { raw: l.metadata };
           } catch {
             parsedMetadata = { raw: l.metadata };
           }
@@ -138,10 +135,7 @@ export async function GET(request: NextRequest) {
       pageCount,
       hasMore: page * limit < total
     });
-  } catch (_error) {
-    return NextResponse.json(
-      { error: 'Failed to load audit logs' },
-      { status: 500 }
-    );
+  } catch {
+    return NextResponse.json({ error: 'Failed to load audit logs' }, { status: 500 });
   }
 }

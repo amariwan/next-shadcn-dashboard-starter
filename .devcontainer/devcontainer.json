@@ -13,11 +13,7 @@
   },
   "customizations": {
     "vscode": {
-      "extensions": [
-        "bradlc.vscode-tailwindcss",
-        "prisma.prisma",
-        "oxc.oxc-vscode"
-      ]
+      "extensions": ["bradlc.vscode-tailwindcss", "prisma.prisma", "oxc.oxc-vscode"]
     }
   }
 }

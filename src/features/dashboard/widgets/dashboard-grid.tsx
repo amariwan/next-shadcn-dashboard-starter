@@ -67,15 +67,15 @@ export function DashboardGrid({
     mutationFn: (newItems: WidgetLayoutItem[]) =>
       saveDashboardLayoutApi({
         items: newItems,
-        organizationId,
-        dashboardId
+        ...(organizationId !== undefined ? { organizationId } : {}),
+        ...(dashboardId ? { dashboardId } : {})
       }),
     onSuccess: (updatedLayout) => {
       setLocalItems(updatedLayout.items);
-      queryClient.setQueryData(
-        dashboardLayoutKeys.layout(organizationId, dashboardId),
-        { layout: updatedLayout, isDefault: false }
-      );
+      queryClient.setQueryData(dashboardLayoutKeys.layout(organizationId, dashboardId), {
+        layout: updatedLayout,
+        isDefault: false
+      });
       toast.success('Dashboard layout saved');
     },
     onError: (err: Error) => {
@@ -84,13 +84,17 @@ export function DashboardGrid({
   });
 
   const resetMutation = useMutation({
-    mutationFn: () => resetDashboardLayoutApi({ organizationId, dashboardId }),
+    mutationFn: () =>
+      resetDashboardLayoutApi({
+        ...(organizationId !== undefined ? { organizationId } : {}),
+        ...(dashboardId ? { dashboardId } : {})
+      }),
     onSuccess: (defaultLayout) => {
       setLocalItems(null);
-      queryClient.setQueryData(
-        dashboardLayoutKeys.layout(organizationId, dashboardId),
-        { layout: defaultLayout, isDefault: true }
-      );
+      queryClient.setQueryData(dashboardLayoutKeys.layout(organizationId, dashboardId), {
+        layout: defaultLayout,
+        isDefault: true
+      });
       toast.success(t('layoutReset'));
     },
     onError: (err: Error) => {
@@ -139,19 +143,14 @@ export function DashboardGrid({
     if (items.some((item) => item.id === definition.id)) {
       return;
     }
-    const updated = [
-      ...items,
-      { id: definition.id, size: definition.defaultSize }
-    ];
+    const updated = [...items, { id: definition.id, size: definition.defaultSize }];
     setLocalItems(updated);
     saveMutation.mutate(updated);
     toast.success(`${definition.title} added`);
   };
 
   const handleSaveConfig = (widgetId: string, config: Record<string, unknown>) => {
-    const updated = items.map((item) =>
-      item.id === widgetId ? { ...item, config } : item
-    );
+    const updated = items.map((item) => (item.id === widgetId ? { ...item, config } : item));
     setLocalItems(updated);
     saveMutation.mutate(updated);
     toast.success('Widget settings updated');
@@ -209,10 +208,7 @@ export function DashboardGrid({
         </div>
 
         {/* Export / Import Buttons */}
-        <DashboardExportImport
-          currentItems={items}
-          onImportLayout={handleImportLayout}
-        />
+        <DashboardExportImport currentItems={items} onImportLayout={handleImportLayout} />
       </div>
 
       {/* Empty State */}
@@ -228,10 +224,7 @@ export function DashboardGrid({
             </CardDescription>
           </CardHeader>
           <CardContent className='flex gap-3'>
-            <WidgetCatalogDialog
-              activeWidgetIds={[]}
-              onAddWidget={handleAddWidget}
-            />
+            <WidgetCatalogDialog activeWidgetIds={[]} onAddWidget={handleAddWidget} />
             <Button
               variant='outline'
               onClick={() => resetMutation.mutate()}
@@ -243,11 +236,7 @@ export function DashboardGrid({
         </Card>
       ) : (
         /* Sortable Grid Layout */
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={items.map((i) => i.id)} strategy={rectSortingStrategy}>
             <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4'>
               {items.map((item) => {
@@ -270,7 +259,7 @@ export function DashboardGrid({
                     <Component
                       id={item.id}
                       size={item.size}
-                      config={item.config}
+                      {...(item.config ? { config: item.config } : {})}
                     />
                   </SortableWidgetWrapper>
                 );

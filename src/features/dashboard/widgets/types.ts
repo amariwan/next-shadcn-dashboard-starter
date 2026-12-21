@@ -8,7 +8,7 @@ export type WidgetCategory = 'kpi' | 'chart' | 'feed' | 'summary' | 'custom';
 export interface WidgetComponentProps {
   id: string;
   size: WidgetSize;
-  config?: Record<string, unknown>;
+  config?: Record<string, unknown> | undefined;
 }
 
 export interface WidgetDefinition {
@@ -25,10 +25,10 @@ export interface WidgetDefinition {
 export interface WidgetLayoutItem {
   id: string;
   size: WidgetSize;
-  config?: Record<string, unknown>;
+  config?: Record<string, unknown> | undefined;
 }
 
 export interface DashboardLayoutData {
   items: WidgetLayoutItem[];
-  updatedAt?: string;
+  updatedAt?: string | undefined;
 }

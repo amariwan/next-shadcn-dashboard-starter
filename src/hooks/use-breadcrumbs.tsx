@@ -36,8 +36,7 @@ export function useBreadcrumbs() {
     return segments.map((segment, index) => {
       const path = `/${segments.slice(0, index + 1).join('/')}`;
       const title =
-        segmentLabels[segment.toLowerCase()] ||
-        segment.charAt(0).toUpperCase() + segment.slice(1);
+        segmentLabels[segment.toLowerCase()] || segment.charAt(0).toUpperCase() + segment.slice(1);
       return {
         title,
         link: path

@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   if (sessionOrError instanceof NextResponse) return sessionOrError;
   const session = sessionOrError;
 
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const parsed = saveBodySchema.safeParse(body);
   if (!parsed.success) {
     return err(parsed.error.issues[0]?.message ?? 'Invalid layout payload');

@@ -65,7 +65,7 @@ export function DashboardExportImport({
     }
 
     try {
-      const parsed = JSON.parse(jsonInput);
+      const parsed: unknown = JSON.parse(jsonInput);
       const validated = dashboardLayoutDataSchema.safeParse(parsed);
       if (!validated.success) {
         setError(validated.error.issues[0]?.message ?? 'Invalid layout structure');
@@ -73,9 +73,7 @@ export function DashboardExportImport({
       }
 
       // Check that at least some widgets exist in registry
-      const validWidgets = validated.data.items.filter((item) =>
-        widgetRegistry.get(item.id)
-      );
+      const validWidgets = validated.data.items.filter((item) => widgetRegistry.get(item.id));
 
       if (validWidgets.length === 0) {
         setError('No recognized widgets found in this layout configuration');
@@ -87,7 +85,7 @@ export function DashboardExportImport({
       setJsonInput('');
       toast.success(`Imported ${validWidgets.length} widgets into dashboard`);
     } catch (err: unknown) {
-      setError((err as Error).message || 'Invalid JSON format');
+      setError(err instanceof Error ? err.message : 'Invalid JSON format');
     }
   };
 

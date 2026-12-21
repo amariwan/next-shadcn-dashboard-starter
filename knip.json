@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/app/**/*.{ts,tsx}",
+    "src/components/**/*.{ts,tsx}",
+    "src/features/**/*.{ts,tsx}",
+    "src/hooks/**/*.{ts,tsx}",
+    "src/lib/**/*.{ts,tsx}",
+    "src/config/**/*.{ts,tsx}",
+    "src/constants/**/*.{ts,tsx}",
+    "src/i18n/**/*.{ts,tsx}",
+    "src/styles/**/*.css",
+    "src/types/**/*.{ts,tsx}",
+    "src/instrumentation*.ts",
+    "e2e/**/*.{ts,tsx}"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.{ts,tsx}", "*.{ts,tsx,js,mjs,cjs}"],
+  "ignore": ["src/components/ui/**"],
+  "ignoreDependencies": ["sharp", "@swc/core"]
+}

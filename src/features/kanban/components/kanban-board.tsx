@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
+import type { Modifier } from '@dnd-kit/core';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Kanban, KanbanBoard as KanbanBoardPrimitive, KanbanOverlay } from '@/components/ui/kanban';
 import { useTaskStore } from '../utils/store';
@@ -11,12 +12,10 @@ import { createRestrictToContainer } from '../utils/restrict-to-container';
 export function KanbanBoard() {
   const { columns, setColumns } = useTaskStore();
   const containerRef = useRef<HTMLDivElement>(null);
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- factory function, stable after mount
-  const restrictToBoard = useCallback(
-    createRestrictToContainer(() => containerRef.current),
-    []
-  );
+  const restrictToBoard: Modifier = (args) => {
+    const modifier = createRestrictToContainer(() => containerRef['current']);
+    return modifier(args);
+  };
 
   return (
     <div ref={containerRef}>
@@ -47,6 +46,7 @@ export function KanbanBoard() {
               .find((task) => task.id === value);
 
             if (!task) return null;
+
             return <TaskCard task={task} />;
           }}
         </KanbanOverlay>

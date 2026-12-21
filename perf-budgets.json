@@ -1,0 +1,50 @@
+{
+  "$comment": "Laboratory budgets for the production build, calibrated from real Chromium network requests (scripts/measure-network.mjs) with ~10% headroom. These are NOT field Core Web Vitals and do not include real-user INP. Dashboard routes are provisional: they require authentication to measure.",
+  "interactions": {
+    "commandPaletteMs": 250
+  },
+  "routes": {
+    "/": {
+      "jsBytes": 500000,
+      "cssBytes": 40000,
+      "lcpMs": 2500,
+      "cls": 0.1,
+      "tbtMs": 300
+    },
+    "/about": {
+      "jsBytes": 455000,
+      "cssBytes": 40000,
+      "lcpMs": 2500,
+      "cls": 0.1,
+      "tbtMs": 300
+    },
+    "/auth/sign-in": {
+      "jsBytes": 500000,
+      "cssBytes": 40000,
+      "lcpMs": 2500,
+      "cls": 0.1,
+      "tbtMs": 300
+    },
+    "/dashboard": {
+      "jsBytes": 835000,
+      "cssBytes": 40000,
+      "lcpMs": 2500,
+      "cls": 0.1,
+      "tbtMs": 300
+    },
+    "/dashboard/forms": {
+      "jsBytes": 925000,
+      "cssBytes": 40000,
+      "lcpMs": 2500,
+      "cls": 0.1,
+      "tbtMs": 300
+    },
+    "/dashboard/users": {
+      "jsBytes": 1110000,
+      "cssBytes": 40000,
+      "lcpMs": 2500,
+      "cls": 0.1,
+      "tbtMs": 300
+    }
+  }
+}

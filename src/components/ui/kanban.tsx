@@ -48,6 +48,8 @@ import * as ReactDOM from 'react-dom';
 import { useComposedRefs } from '@/lib/compose-refs';
 import { cn } from '@/lib/utils';
 
+const emptySubscribe = () => () => {};
+
 const directions: string[] = [
   KeyboardCode.Down,
   KeyboardCode.Right,
@@ -55,52 +57,53 @@ const directions: string[] = [
   KeyboardCode.Left
 ];
 
+function hasContainerChildren(data: unknown): boolean {
+  if (typeof data !== 'object' || data === null) return false;
+  if (!('type' in data) || data.type !== 'container') return false;
+  if (!('children' in data)) return false;
+  return Array.isArray(data.children) && data.children.length > 0;
+}
+
 const coordinateGetter: KeyboardCoordinateGetter = (event, { context }) => {
   const { active, droppableRects, droppableContainers, collisionRect } = context;
 
   if (directions.includes(event.code)) {
     event.preventDefault();
 
-    if (!active || !collisionRect) return;
+    if (!active || !collisionRect) return undefined;
 
     const filteredContainers: DroppableContainer[] = [];
 
     for (const entry of droppableContainers.getEnabled()) {
-      if (!entry || entry?.disabled) return;
+      if (!entry || entry?.disabled) return undefined;
 
       const rect = droppableRects.get(entry.id);
 
-      if (!rect) return;
+      if (!rect) return undefined;
 
-      const data = entry.data.current;
+      const data: unknown = entry.data.current;
 
-      if (data) {
-        const { type, children } = data;
-
-        if (type === 'container' && children?.length > 0) {
-          if (active.data.current?.type !== 'container') {
-            return;
-          }
-        }
+      if (hasContainerChildren(data) && active.data.current?.type !== 'container') {
+        return undefined;
       }
 
       switch (event.code) {
-        case KeyboardCode.Down:
+        case 'ArrowDown':
           if (collisionRect.top < rect.top) {
             filteredContainers.push(entry);
           }
           break;
-        case KeyboardCode.Up:
+        case 'ArrowUp':
           if (collisionRect.top > rect.top) {
             filteredContainers.push(entry);
           }
           break;
-        case KeyboardCode.Left:
+        case 'ArrowLeft':
           if (collisionRect.left >= rect.left + rect.width) {
             filteredContainers.push(entry);
           }
           break;
-        case KeyboardCode.Right:
+        case 'ArrowRight':
           if (collisionRect.left + collisionRect.width <= rect.left) {
             filteredContainers.push(entry);
           }
@@ -178,23 +181,17 @@ function useKanbanContext(consumerName: string) {
   return context;
 }
 
-interface GetItemValue<T> {
-  /**
-   * Callback that returns a unique identifier for each kanban item. Required for array of objects.
-   * @example getItemValue={(item) => item.id}
-   */
-  getItemValue: (item: T) => UniqueIdentifier;
-}
-
-type KanbanProps<T> = Omit<DndContextProps, 'collisionDetection'> &
-  (T extends object ? GetItemValue<T> : Partial<GetItemValue<T>>) & {
-    value: Record<UniqueIdentifier, T[]>;
-    onValueChange?: (columns: Record<UniqueIdentifier, T[]>) => void;
-    onMove?: (event: DragEndEvent & { activeIndex: number; overIndex: number }) => void;
-    strategy?: SortableContextProps['strategy'];
-    orientation?: 'horizontal' | 'vertical';
-    flatCursor?: boolean;
-  };
+type KanbanProps<T> = Omit<DndContextProps, 'collisionDetection' | 'autoScroll'> & {
+  value: Record<UniqueIdentifier, T[]>;
+  onValueChange?: (columns: Record<UniqueIdentifier, T[]>) => void;
+  onMove?: (event: DragEndEvent & { activeIndex: number; overIndex: number }) => void;
+  strategy?: SortableContextProps['strategy'];
+  orientation?: 'horizontal' | 'vertical';
+  flatCursor?: boolean;
+  autoScroll?: Exclude<DndContextProps['autoScroll'], undefined>;
+  // Required at runtime when items are objects; enforced by the root component.
+  getItemValue?: (item: T) => UniqueIdentifier;
+};
 
 function Kanban<T>(props: KanbanProps<T>) {
   const {
@@ -207,8 +204,17 @@ function Kanban<T>(props: KanbanProps<T>) {
     getItemValue: getItemValueProp,
     accessibility,
     flatCursor = false,
-    ...kanbanProps
+    autoScroll,
+    onDragStart: onDragStartProp,
+    onDragOver: onDragOverProp,
+    onDragEnd: onDragEndProp,
+    onDragCancel: onDragCancelProp,
+    ...kanbanPropsRest
   } = props;
+
+  // Keep the DndContext passthrough explicitly typed: the generic KanbanProps
+  // intersection otherwise leaks conditional types into DndContext's props.
+  const kanbanProps: Omit<DndContextProps, 'collisionDetection' | 'autoScroll'> = kanbanPropsRest;
 
   const id = React.useId();
   const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
@@ -224,10 +230,9 @@ function Kanban<T>(props: KanbanProps<T>) {
 
   const getItemValue = React.useCallback(
     (item: T): UniqueIdentifier => {
-      if (typeof item === 'object' && !getItemValueProp) {
-        throw new Error('`getItemValue` is required when using array of objects');
-      }
-      return getItemValueProp ? getItemValueProp(item) : (item as UniqueIdentifier);
+      if (getItemValueProp) return getItemValueProp(item);
+      if (typeof item === 'string' || typeof item === 'number') return item;
+      throw new Error('`getItemValue` is required when using array of objects');
     },
     [getItemValueProp]
   );
@@ -294,18 +299,17 @@ function Kanban<T>(props: KanbanProps<T>) {
 
   const onDragStart = React.useCallback(
     (event: DragStartEvent) => {
-      kanbanProps.onDragStart?.(event);
+      onDragStartProp?.(event);
 
       if (event.activatorEvent.defaultPrevented) return;
       setActiveId(event.active.id);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- kanbanProps is unstable object ref, using specific prop
-    [kanbanProps.onDragStart]
+    [onDragStartProp]
   );
 
   const onDragOver = React.useCallback(
     (event: DragOverEvent) => {
-      kanbanProps.onDragOver?.(event);
+      onDragOverProp?.(event);
 
       if (event.activatorEvent.defaultPrevented) return;
 
@@ -352,13 +356,12 @@ function Kanban<T>(props: KanbanProps<T>) {
         hasMovedRef.current = true;
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- kanbanProps is unstable object ref, using specific prop
-    [value, getColumn, getItemValue, onValueChange, kanbanProps.onDragOver]
+    [value, getColumn, getItemValue, onValueChange, onDragOverProp]
   );
 
   const onDragEnd = React.useCallback(
     (event: DragEndEvent) => {
-      kanbanProps.onDragEnd?.(event);
+      onDragEndProp?.(event);
 
       if (event.activatorEvent.defaultPrevented) return;
 
@@ -370,8 +373,8 @@ function Kanban<T>(props: KanbanProps<T>) {
       }
 
       if (active.id in value && over.id in value) {
-        const activeIndex = Object.keys(value).indexOf(active.id as string);
-        const overIndex = Object.keys(value).indexOf(over.id as string);
+        const activeIndex = Object.keys(value).indexOf(String(active.id));
+        const overIndex = Object.keys(value).indexOf(String(over.id));
 
         if (activeIndex !== overIndex) {
           const orderedColumns = Object.keys(value);
@@ -429,21 +432,19 @@ function Kanban<T>(props: KanbanProps<T>) {
       setActiveId(null);
       hasMovedRef.current = false;
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- kanbanProps is unstable object ref, using specific prop
-    [value, getColumn, getItemValue, onValueChange, onMove, kanbanProps.onDragEnd]
+    [value, getColumn, getItemValue, onValueChange, onMove, onDragEndProp]
   );
 
   const onDragCancel = React.useCallback(
     (event: DragCancelEvent) => {
-      kanbanProps.onDragCancel?.(event);
+      onDragCancelProp?.(event);
 
       if (event.activatorEvent.defaultPrevented) return;
 
       setActiveId(null);
       hasMovedRef.current = false;
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- kanbanProps is unstable object ref, using specific prop
-    [kanbanProps.onDragCancel]
+    [onDragCancelProp]
   );
 
   const announcements: Announcements = React.useMemo(
@@ -452,7 +453,7 @@ function Kanban<T>(props: KanbanProps<T>) {
         const isColumn = active.id in value;
         const itemType = isColumn ? 'column' : 'item';
         const position = isColumn
-          ? Object.keys(value).indexOf(active.id as string) + 1
+          ? Object.keys(value).indexOf(String(active.id)) + 1
           : (() => {
               const column = getColumn(active.id);
               if (!column || !value[column]) return 1;
@@ -468,12 +469,12 @@ function Kanban<T>(props: KanbanProps<T>) {
         return `Picked up ${itemType} at position ${position} of ${total}`;
       },
       onDragOver({ active, over }) {
-        if (!over) return;
+        if (!over) return undefined;
 
         const isColumn = active.id in value;
         const itemType = isColumn ? 'column' : 'item';
         const position = isColumn
-          ? Object.keys(value).indexOf(over.id as string) + 1
+          ? Object.keys(value).indexOf(String(over.id)) + 1
           : (() => {
               const column = getColumn(over.id);
               if (!column || !value[column]) return 1;
@@ -500,12 +501,12 @@ function Kanban<T>(props: KanbanProps<T>) {
         return `${itemType} is now at position ${position} of ${total}`;
       },
       onDragEnd({ active, over }) {
-        if (!over) return;
+        if (!over) return undefined;
 
         const isColumn = active.id in value;
         const itemType = isColumn ? 'column' : 'item';
         const position = isColumn
-          ? Object.keys(value).indexOf(over.id as string) + 1
+          ? Object.keys(value).indexOf(String(over.id)) + 1
           : (() => {
               const column = getColumn(over.id);
               if (!column || !value[column]) return 1;
@@ -555,13 +556,19 @@ function Kanban<T>(props: KanbanProps<T>) {
     [id, value, activeId, modifiers, strategy, orientation, getItemValue, flatCursor]
   );
 
+  // The context is intentionally erased to `unknown`: consumers are heterogeneous
+  // (columns and items) and recover their own `T` at the hook boundary.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  const contextValueUnknown = contextValue as KanbanContextValue<unknown>;
+
   return (
-    <KanbanContext.Provider value={contextValue as KanbanContextValue<unknown>}>
+    <KanbanContext.Provider value={contextValueUnknown}>
       <DndContext
         collisionDetection={collisionDetection}
-        modifiers={modifiers}
+        {...(modifiers ? { modifiers } : {})}
         sensors={sensors}
         {...kanbanProps}
+        {...(autoScroll !== undefined ? { autoScroll } : {})}
         id={id}
         measuring={{
           droppable: {
@@ -639,7 +646,7 @@ interface KanbanColumnContextValue {
   listeners: DraggableSyntheticListeners | undefined;
   setActivatorNodeRef: (node: HTMLElement | null) => void;
   isDragging?: boolean;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 const KanbanColumnContext = React.createContext<KanbanColumnContextValue | null>(null);
@@ -660,7 +667,7 @@ interface KanbanColumnProps extends React.ComponentProps<'div'> {
   children: React.ReactNode;
   asChild?: boolean;
   asHandle?: boolean;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 function KanbanColumn(props: KanbanColumnProps) {
@@ -691,8 +698,8 @@ function KanbanColumn(props: KanbanColumnProps) {
     isDragging
   } = useSortable({
     id: value,
-    disabled,
-    animateLayoutChanges
+    ...(disabled !== undefined ? { disabled } : {}),
+    ...(animateLayoutChanges !== undefined ? { animateLayoutChanges } : {})
   });
 
   const composedRef = useComposedRefs(ref, (node) => {
@@ -708,11 +715,11 @@ function KanbanColumn(props: KanbanColumnProps) {
     };
   }, [transform, transition, style]);
 
+  const { items: contextItems, getItemValue: contextGetItemValue } = context;
   const items = React.useMemo(() => {
-    const items = context.items[value] ?? [];
-    return items.map((item) => context.getItemValue(item));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- context is unstable object ref, using specific properties
-  }, [context.items, value, context.getItemValue]);
+    const columnItems = contextItems[value] ?? [];
+    return columnItems.map((item) => contextGetItemValue(item));
+  }, [contextItems, value, contextGetItemValue]);
 
   const columnContext = React.useMemo<KanbanColumnContextValue>(
     () => ({
@@ -812,7 +819,7 @@ interface KanbanItemContextValue {
   listeners: DraggableSyntheticListeners | undefined;
   setActivatorNodeRef: (node: HTMLElement | null) => void;
   isDragging?: boolean;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 const KanbanItemContext = React.createContext<KanbanItemContextValue | null>(null);
@@ -829,7 +836,7 @@ interface KanbanItemProps extends React.ComponentProps<'div'> {
   value: UniqueIdentifier;
   asHandle?: boolean;
   asChild?: boolean;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 function KanbanItem(props: KanbanItemProps) {
@@ -852,7 +859,7 @@ function KanbanItem(props: KanbanItemProps) {
     transform,
     transition,
     isDragging
-  } = useSortable({ id: value, disabled });
+  } = useSortable({ id: value, ...(disabled !== undefined ? { disabled } : {}) });
 
   if (value === '') {
     throw new Error(`\`${ITEM_NAME}\` value cannot be an empty string`);
@@ -978,9 +985,11 @@ function KanbanOverlay(props: KanbanOverlayProps) {
 
   const context = useKanbanContext(OVERLAY_NAME);
 
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useLayoutEffect(() => setMounted(true), []);
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   const container = containerProp ?? (mounted ? globalThis.document?.body : null);
 
@@ -990,8 +999,8 @@ function KanbanOverlay(props: KanbanOverlayProps) {
 
   return ReactDOM.createPortal(
     <DragOverlay
-      dropAnimation={dropAnimation}
-      modifiers={context.modifiers}
+      {...(dropAnimation !== undefined ? { dropAnimation } : {})}
+      modifiers={context.modifiers ?? []}
       className={cn(!context.flatCursor && 'cursor-grabbing')}
       {...overlayProps}
     >

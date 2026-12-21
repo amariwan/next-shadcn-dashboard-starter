@@ -27,7 +27,7 @@ export default function SignInViewPage() {
 
   function startTransition(cb: () => Promise<void>) {
     setIsPending(true);
-    cb().finally(() => setIsPending(false));
+    void cb().finally(() => setIsPending(false));
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -101,7 +101,7 @@ export default function SignInViewPage() {
           </blockquote>
         </div>
       </div>
-      <div className='flex h-full items-center justify-center p-4 lg:p-8'>
+      <main className='flex h-full items-center justify-center p-4 lg:p-8'>
         <div className='flex w-full max-w-md flex-col items-center justify-center space-y-6'>
           <GitHubStarsButton
             owner='amariwan'
@@ -110,7 +110,7 @@ export default function SignInViewPage() {
             variant='outline'
             size='default'
           />
-          <form onSubmit={onSubmit} className='space-y-4 w-full'>
+          <form onSubmit={(event) => void onSubmit(event)} className='space-y-4 w-full'>
             <div className='space-y-2'>
               <Label htmlFor='email'>{t('email')}</Label>
               <Input id='email' name='email' type='email' required placeholder='you@example.com' />
@@ -167,7 +167,7 @@ export default function SignInViewPage() {
             </Link>
           </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

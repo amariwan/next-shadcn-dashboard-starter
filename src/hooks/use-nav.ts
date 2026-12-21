@@ -10,7 +10,7 @@ import { featureRegistry } from '@/lib/features/registry';
 import {
   getOrgPermissions,
   hasSystemPermission,
-  type OrgPermission,
+  isSystemRole,
   type SystemRole
 } from '@/lib/auth/rbac';
 
@@ -52,7 +52,9 @@ export function useFilteredNavItems(items: NavItem[]) {
     return orgState?.permissions ?? getOrgPermissions(activeOrgRole);
   }, [orgState?.permissions, activeOrgRole]);
 
-  const systemRole = (session?.user?.role as SystemRole | undefined) ?? null;
+  const rawSystemRole = session?.user?.role;
+  const systemRole: SystemRole | null =
+    rawSystemRole && isSystemRole(rawSystemRole) ? rawSystemRole : null;
 
   const filteredItems = useMemo(() => {
     const filterItem = (item: NavItem): NavItem | null => {
@@ -85,7 +87,7 @@ export function useFilteredNavItems(items: NavItem[]) {
 
         // Granular permission check
         if (item.access.permission) {
-          const perm = item.access.permission as OrgPermission;
+          const perm = item.access.permission;
           const hasPerm = effectivePermissions.includes(perm);
           const isSystemAdmin = hasSystemPermission(systemRole, 'system.admin');
           if (!hasPerm && !isSystemAdmin) {
@@ -99,8 +101,7 @@ export function useFilteredNavItems(items: NavItem[]) {
           const matchesOrgRole =
             activeOrgRole === requiredRole ||
             (requiredRole === 'admin' && activeOrgRole === 'owner') ||
-            (requiredRole === 'member' &&
-              (activeOrgRole === 'admin' || activeOrgRole === 'owner'));
+            (requiredRole === 'member' && (activeOrgRole === 'admin' || activeOrgRole === 'owner'));
           const matchesSystemRole = systemRole === requiredRole;
 
           if (!matchesOrgRole && !matchesSystemRole) {

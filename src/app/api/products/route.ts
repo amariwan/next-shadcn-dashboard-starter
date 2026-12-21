@@ -16,6 +16,7 @@
 // ============================================================
 
 import { fakeProducts } from '@/constants/mock-api';
+import { productMutationSchema } from '@/features/products/schemas/product';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
@@ -30,16 +31,22 @@ export async function GET(request: NextRequest) {
   const data = await fakeProducts.getProducts({
     page,
     limit,
-    categories,
-    search,
-    sort
+    ...(categories ? { categories } : {}),
+    ...(search ? { search } : {}),
+    ...(sort ? { sort } : {})
   });
 
   return NextResponse.json(data);
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const data = await fakeProducts.createProduct(body);
+  const parsed = productMutationSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid input' },
+      { status: 400 }
+    );
+  }
+  const data = await fakeProducts.createProduct(parsed.data);
   return NextResponse.json(data, { status: 201 });
 }

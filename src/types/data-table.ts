@@ -1,5 +1,4 @@
 import type { DataTableConfig } from '@/config/data-table';
-import type { FilterItemSchema } from '@/lib/parsers';
 import type { ColumnSort, Row, RowData } from '@tanstack/react-table';
 
 declare module '@tanstack/react-table' {
@@ -11,7 +10,7 @@ declare module '@tanstack/react-table' {
     options?: Option[];
     range?: [number, number];
     unit?: string;
-    icon?: React.FC<React.SVGProps<SVGSVGElement>>;
+    icon?: React.ComponentType<{ className?: string }>;
   }
 }
 
@@ -19,7 +18,7 @@ export interface Option {
   label: string;
   value: string;
   count?: number;
-  icon?: React.FC<React.SVGProps<SVGSVGElement>>;
+  icon?: React.ComponentType<{ className?: string }>;
 }
 
 export type FilterOperator = DataTableConfig['operators'][number];
@@ -28,6 +27,14 @@ export type JoinOperator = DataTableConfig['joinOperators'][number];
 
 export interface ExtendedColumnSort<TData> extends Omit<ColumnSort, 'id'> {
   id: Extract<keyof TData, string>;
+}
+
+export interface FilterItemSchema {
+  id: string;
+  value: string | string[];
+  variant: FilterVariant;
+  operator: FilterOperator;
+  filterId: string;
 }
 
 export interface ExtendedColumnFilter<TData> extends FilterItemSchema {

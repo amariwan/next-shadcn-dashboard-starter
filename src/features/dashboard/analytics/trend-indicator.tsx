@@ -10,12 +10,7 @@ export interface TrendIndicatorProps {
   className?: string;
 }
 
-export function TrendIndicator({
-  value,
-  direction = 'up',
-  label,
-  className
-}: TrendIndicatorProps) {
+export function TrendIndicator({ value, direction = 'up', label, className }: TrendIndicatorProps) {
   const isPositive = direction === 'up';
   const isNegative = direction === 'down';
 

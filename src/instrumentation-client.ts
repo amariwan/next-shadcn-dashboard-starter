@@ -18,5 +18,12 @@ if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
 }
 
 // Required by Next.js to instrument router transitions for Sentry tracing.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Sentry SDK v10 typing mismatch
-export const onRouterTransitionStart = (Sentry as any).captureRouterTransitionStart;
+type RouterTransitionInstrumentation = {
+  captureRouterTransitionStart: (href: string, navigationType: string) => void;
+};
+
+// The browser-only export is hidden behind conditional exports, which not every
+// resolver understands, so narrow the namespace explicitly.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+export const onRouterTransitionStart = (Sentry as RouterTransitionInstrumentation)
+  .captureRouterTransitionStart;

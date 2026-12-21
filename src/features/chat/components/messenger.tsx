@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { useChatStore } from '../utils/store';
 import type { Attachment, Message } from '../utils/types';
@@ -25,11 +25,10 @@ export function Messenger() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const shouldReduceMotion = useReducedMotion();
   const replyTimeoutRef = useRef<number | null>(null);
-  const selectedRef = useRef(selectedConversationId);
+  const selectedRef = useRef<string | null>(selectedConversationId);
 
   useEffect(() => {
     selectedRef.current = selectedConversationId;
-    setAttachments([]);
   }, [selectedConversationId]);
 
   useEffect(() => {
@@ -69,6 +68,7 @@ export function Messenger() {
 
       const cursor = replyCursor[conversationId] ?? 0;
       const nextReply = autoReplies[cursor % autoReplies.length];
+      if (!nextReply) return;
       const delay = shouldReduceMotion ? 0 : 900;
 
       replyTimeoutRef.current = window.setTimeout(() => {

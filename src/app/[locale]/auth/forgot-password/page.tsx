@@ -7,6 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { z } from 'zod';
+
+const errorEnvelopeSchema = z.object({ error: z.string().optional() });
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -23,8 +26,11 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email })
       });
       if (!res.ok) {
-        const data = await res.json();
-        toast.error(data.error ?? 'Failed to send reset email');
+        const raw: unknown = await res.json();
+        const parsed = errorEnvelopeSchema.safeParse(raw);
+        toast.error(
+          (parsed.success ? parsed.data.error : undefined) ?? 'Failed to send reset email'
+        );
         return;
       }
       setSent(true);
@@ -75,7 +81,7 @@ export default function ForgotPasswordPage() {
           <CardDescription>Enter your email and we'll send you a reset link.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className='space-y-4'>
+          <form onSubmit={(event) => void handleSubmit(event)} className='space-y-4'>
             <div className='space-y-2'>
               <Label htmlFor='email'>Email</Label>
               <Input

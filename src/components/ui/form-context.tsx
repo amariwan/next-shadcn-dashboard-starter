@@ -44,6 +44,29 @@ type FormItemContextValue = {
   id: string;
 };
 
+/**
+ * TanStack Form exposes field errors as `any[]`. Narrow them once, at this
+ * boundary, to the string messages the UI actually renders.
+ */
+function messageOf(error: unknown): string | null {
+  if (typeof error === 'string') return error;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const message = error.message;
+    return typeof message === 'string' ? message : null;
+  }
+  return null;
+}
+
+function normalizeErrors(errors: unknown): string[] {
+  if (!Array.isArray(errors)) return [];
+  const messages: string[] = [];
+  for (const error of errors) {
+    const message = messageOf(error);
+    if (message) messages.push(message);
+  }
+  return messages;
+}
+
 const FormItemContext = React.createContext<FormItemContextValue>({} as FormItemContextValue);
 
 // ---------------------------------------------------------------------------
@@ -59,7 +82,7 @@ const useFieldContext = () => {
   }
 
   const { name, store, ...rest } = fieldCtx;
-  const errors = useStore(store, (state) => state.meta.errors);
+  const errors = useStore(store, (state) => normalizeErrors(state.meta.errors));
 
   return {
     id,
@@ -105,7 +128,7 @@ function Field({
       data-invalid={hasVisibleErrors}
       id={formItemId}
       aria-describedby={
-        !hasVisibleErrors ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`
+        !hasVisibleErrors ? formDescriptionId : `${formDescriptionId} ${formMessageId}`
       }
       aria-invalid={hasVisibleErrors}
       {...props}
@@ -149,7 +172,7 @@ function FieldError({ className, ...props }: React.ComponentProps<'p'>) {
 function FormErrors({ className, ...props }: React.ComponentProps<'div'>) {
   const form = useFormContext();
   return (
-    <form.Subscribe selector={(state) => state.errors}>
+    <form.Subscribe selector={(state) => normalizeErrors(state.errors)}>
       {(errors) => {
         if (!errors.length) return null;
         return (
@@ -163,7 +186,7 @@ function FormErrors({ className, ...props }: React.ComponentProps<'div'>) {
           >
             <ul className='list-disc space-y-1 pl-4'>
               {errors.map((error, i) => (
-                <li key={i}>{String(error)}</li>
+                <li key={i}>{error}</li>
               ))}
             </ul>
           </div>
@@ -304,10 +327,10 @@ function createFormField<P extends object>(FieldComponent: React.ComponentType<P
     return (
       <FieldSlot
         name={name}
-        validators={validators}
-        asyncDebounceMs={asyncDebounceMs}
-        listeners={listeners}
-        mode={mode}
+        {...(validators ? { validators } : {})}
+        {...(asyncDebounceMs !== undefined ? { asyncDebounceMs } : {})}
+        {...(listeners ? { listeners } : {})}
+        {...(mode ? { mode } : {})}
         defaultValue={defaultValue}
       >
         {(fieldApi) => (

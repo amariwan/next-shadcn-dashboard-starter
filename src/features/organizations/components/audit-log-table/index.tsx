@@ -45,7 +45,8 @@ export function AuditLogTable() {
         </div>
         <h3 className='mt-4 text-base font-semibold'>No activity recorded</h3>
         <p className='mt-1 text-sm text-muted-foreground max-w-sm'>
-          Actions performed in this workspace (invitations, role changes, settings updates) will be automatically audited and displayed here.
+          Actions performed in this workspace (invitations, role changes, settings updates) will be
+          automatically audited and displayed here.
         </p>
       </div>
     );

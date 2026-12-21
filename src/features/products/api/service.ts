@@ -40,7 +40,7 @@ export async function getProducts(filters: ProductFilters): Promise<ProductsResp
 }
 
 export async function getProductById(id: number): Promise<ProductByIdResponse> {
-  return fakeProducts.getProductById(id) as Promise<ProductByIdResponse>;
+  return fakeProducts.getProductById(id);
 }
 
 export async function createProduct(data: ProductMutationPayload) {

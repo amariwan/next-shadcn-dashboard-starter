@@ -11,7 +11,7 @@ import {
   CardAction
 } from '@/components/ui/card';
 import {
-  ChartConfig,
+  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent
@@ -91,7 +91,11 @@ export function BarChartCard({
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className='aspect-auto h-[240px] w-full'>
-          <BarChart accessibilityLayer data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <BarChart
+            accessibilityLayer
+            data={data}
+            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+          >
             <CartesianGrid vertical={false} strokeDasharray='3 3' className='stroke-muted' />
             <XAxis
               dataKey='label'
@@ -103,12 +107,7 @@ export function BarChartCard({
             <YAxis tickLine={false} axisLine={false} tickMargin={8} className='text-xs' />
             <ChartTooltip content={<ChartTooltipContent />} />
             {bars.map((b) => (
-              <Bar
-                key={b.key}
-                dataKey={b.key}
-                fill={b.color}
-                radius={[4, 4, 0, 0]}
-              />
+              <Bar key={b.key} dataKey={b.key} fill={b.color} radius={[4, 4, 0, 0]} />
             ))}
           </BarChart>
         </ChartContainer>

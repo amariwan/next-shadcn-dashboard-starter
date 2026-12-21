@@ -59,7 +59,7 @@ export default function PageContainer({
           <Heading
             title={pageTitle ?? ''}
             description={pageDescription ?? ''}
-            infoContent={infoContent}
+            {...(infoContent ? { infoContent } : {})}
           />
           {pageHeaderAction && <div className='shrink-0'>{pageHeaderAction}</div>}
         </div>

@@ -159,7 +159,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       expect(renamed.name).toBe('Renamed by Admin');
 
       // Admin CANNOT delete organization
-      expect(
+      await expect(
         deleteOrganizationById({
           id: orgA.id,
           actorId: userAdminA.id
@@ -169,7 +169,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
 
     it('Member is denied all management actions (Default Deny)', async () => {
       // Member cannot rename
-      expect(
+      await expect(
         renameOrganizationById({
           id: orgA.id,
           name: 'Renamed by Member',
@@ -178,7 +178,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       ).rejects.toThrow('Forbidden');
 
       // Member cannot delete
-      expect(
+      await expect(
         deleteOrganizationById({
           id: orgA.id,
           actorId: userMemberA.id
@@ -186,7 +186,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       ).rejects.toThrow('Forbidden');
 
       // Member cannot invite
-      expect(
+      await expect(
         createInvitation({
           organizationId: orgA.id,
           email: 'test-rbac-new@example.com',
@@ -196,10 +196,10 @@ describe('Server Service RBAC & Security Enforcement', () => {
       ).rejects.toThrow('Forbidden');
 
       // Member cannot list invitations
-      expect(listInvitations(orgA.id, userMemberA.id)).rejects.toThrow('Forbidden');
+      await expect(listInvitations(orgA.id, userMemberA.id)).rejects.toThrow('Forbidden');
 
       // Member cannot update roles
-      expect(
+      await expect(
         updateMemberRoleById({
           organizationId: orgA.id,
           targetUserId: userAdminA.id,
@@ -209,7 +209,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       ).rejects.toThrow('Forbidden');
 
       // Member cannot remove other members
-      expect(
+      await expect(
         removeMemberById({
           organizationId: orgA.id,
           targetUserId: userAdminA.id,
@@ -221,7 +221,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
 
   describe('Privilege Escalation Prevention', () => {
     it('Admin cannot promote a member to owner', async () => {
-      expect(
+      await expect(
         updateMemberRoleById({
           organizationId: orgA.id,
           targetUserId: userMemberA.id,
@@ -232,7 +232,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
     });
 
     it('Admin cannot modify an existing owner', async () => {
-      expect(
+      await expect(
         updateMemberRoleById({
           organizationId: orgA.id,
           targetUserId: userOwnerA.id,
@@ -243,7 +243,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
     });
 
     it('Admin cannot remove an owner', async () => {
-      expect(
+      await expect(
         removeMemberById({
           organizationId: orgA.id,
           targetUserId: userOwnerA.id,
@@ -253,7 +253,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
     });
 
     it('Admin cannot invite someone with the owner role', async () => {
-      expect(
+      await expect(
         createInvitation({
           organizationId: orgA.id,
           email: 'test-rbac-inv-owner@example.com',
@@ -267,7 +267,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
   describe('Last Owner Protection', () => {
     it('sole owner cannot be demoted to admin or member', async () => {
       // Attempting to demote sole owner
-      expect(
+      await expect(
         updateMemberRoleById({
           organizationId: orgA.id,
           targetUserId: userOwnerA.id,
@@ -276,7 +276,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
         })
       ).rejects.toThrow('Organization must keep at least one owner');
 
-      expect(
+      await expect(
         updateMemberRoleById({
           organizationId: orgA.id,
           targetUserId: userOwnerA.id,
@@ -287,7 +287,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
     });
 
     it('sole owner cannot be removed or leave without keeping an owner', async () => {
-      expect(
+      await expect(
         removeMemberById({
           organizationId: orgA.id,
           targetUserId: userOwnerA.id,
@@ -315,7 +315,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       expect(demoted.role).toBe('admin');
 
       // Now userAdminA is the ONLY owner. Demoting them must fail!
-      expect(
+      await expect(
         updateMemberRoleById({
           organizationId: orgA.id,
           targetUserId: userAdminA.id,
@@ -331,7 +331,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       expect(orgB.id).not.toBe(orgA.id);
 
       // UserOwnerB tries to rename Org A
-      expect(
+      await expect(
         renameOrganizationById({
           id: orgA.id,
           name: 'Hacked by Tenant B',
@@ -340,7 +340,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       ).rejects.toThrow('Forbidden');
 
       // UserOwnerB tries to delete Org A
-      expect(
+      await expect(
         deleteOrganizationById({
           id: orgA.id,
           actorId: userOwnerB.id
@@ -348,7 +348,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       ).rejects.toThrow('Forbidden');
 
       // UserOwnerB tries to modify members in Org A
-      expect(
+      await expect(
         updateMemberRoleById({
           organizationId: orgA.id,
           targetUserId: userMemberA.id,
@@ -358,7 +358,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       ).rejects.toThrow('Forbidden');
 
       // UserOwnerB tries to remove member in Org A
-      expect(
+      await expect(
         removeMemberById({
           organizationId: orgA.id,
           targetUserId: userMemberA.id,
@@ -367,10 +367,10 @@ describe('Server Service RBAC & Security Enforcement', () => {
       ).rejects.toThrow('Forbidden');
 
       // UserOwnerB tries to list invitations in Org A
-      expect(listInvitations(orgA.id, userOwnerB.id)).rejects.toThrow('Forbidden');
+      await expect(listInvitations(orgA.id, userOwnerB.id)).rejects.toThrow('Forbidden');
 
       // UserOwnerB tries to invite into Org A
-      expect(
+      await expect(
         createInvitation({
           organizationId: orgA.id,
           email: 'infiltrator@example.com',
@@ -404,7 +404,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
 
       // 3. userAdminA immediately attempts another admin action without re-logging in.
       // Must be immediately rejected with Forbidden!
-      expect(
+      await expect(
         renameOrganizationById({
           id: orgA.id,
           name: 'Unauthorized Demoted Rename',
@@ -413,7 +413,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
       ).rejects.toThrow('Forbidden');
 
       // 4. Inviting another user must also be rejected
-      expect(
+      await expect(
         createInvitation({
           organizationId: orgA.id,
           email: 'demoted-invite@example.com',

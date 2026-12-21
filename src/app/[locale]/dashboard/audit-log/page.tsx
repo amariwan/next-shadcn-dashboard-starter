@@ -12,11 +12,7 @@ export const metadata = {
   title: 'Dashboard: Audit Log'
 };
 
-export default async function Page({
-  params
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'auditLog' });
@@ -27,10 +23,7 @@ export default async function Page({
   void queryClient.prefetchQuery(auditLogsQueryOptions());
 
   return (
-    <PageContainer
-      pageTitle={t('title')}
-      pageDescription={t('description')}
-    >
+    <PageContainer pageTitle={t('title')} pageDescription={t('description')}>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <Suspense fallback={<AuditLogTableSkeleton />}>
           <AuditLogTable />

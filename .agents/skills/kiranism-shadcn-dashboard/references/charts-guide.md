@@ -336,9 +336,7 @@ const chartConfig = {
   users: { label: 'Users', color: 'var(--chart-3)' }
 } satisfies ChartConfig;
 
-const chartData = [
-  /* monthly user data */
-];
+const chartData = [/* monthly user data */];
 
 export function LineGraph() {
   return (
@@ -394,9 +392,7 @@ export default function OverviewLayout({
   bar_stats,
   area_stats,
   line_stats // ← add new slot
-}: {
-  /* ...types */
-}) {
+}: {/* ...types */}) {
   return (
     <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-7'>
       {/* existing charts */}

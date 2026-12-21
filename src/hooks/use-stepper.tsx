@@ -51,7 +51,12 @@ export function useFormStepper(schemas: ZodTypeAny[]) {
   const isFirstStep = currentStep === 1;
 
   const triggerFormGroup = async (form: AnyFormApi) => {
-    const result = currentValidator.safeParse(form.state.values);
+    const validator = currentValidator;
+    if (!validator) {
+      return { success: false as const };
+    }
+
+    const result = validator.safeParse(form.state.values);
     if (!result.success) {
       await form.handleSubmit({ step: String(currentStep) });
       return result;
@@ -72,7 +77,7 @@ export function useFormStepper(schemas: ZodTypeAny[]) {
     }
 
     if (currentStep === stepCount) {
-      form.handleSubmit();
+      void form.handleSubmit();
     }
   };
 

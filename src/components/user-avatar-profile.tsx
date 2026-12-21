@@ -4,9 +4,9 @@ interface UserAvatarProfileProps {
   className?: string;
   showInfo?: boolean;
   user?: {
-    image?: string | null;
-    name?: string | null;
-    email?: string;
+    image?: string | null | undefined;
+    name?: string | null | undefined;
+    email?: string | undefined;
   } | null;
 }
 

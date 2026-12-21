@@ -1,6 +1,6 @@
 import PageContainer from '@/components/layout/page-container';
 import { requireOrgRole } from '@/lib/auth/guard';
-import { hasOrgPermission, type OrgRole } from '@/lib/auth/rbac';
+import { hasOrgPermission } from '@/lib/auth/rbac';
 import { orgsEnabled } from '@/lib/orgs';
 import { getQueryClient } from '@/lib/query-client';
 import {
@@ -33,7 +33,7 @@ export default async function Page(props: PageProps) {
   void queryClient.prefetchQuery(organizationDetailOptions(orgId));
   void queryClient.prefetchQuery(organizationMembersOptions(orgId));
   // The invitations endpoint requires invitations.read permission
-  if (hasOrgPermission(membership.role as OrgRole, 'invitations.read')) {
+  if (hasOrgPermission(membership.role, 'invitations.read')) {
     void queryClient.prefetchQuery(organizationInvitationsOptions(orgId));
   }
 

@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { Slot } from '@radix-ui/react-slot';
-import { VariantProps, cva } from 'class-variance-authority';
+import { type VariantProps, cva } from 'class-variance-authority';
 import { Icons } from '@/components/icons';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
@@ -114,7 +114,10 @@ function InfobarProvider({
   }, [isMobile, setOpen, setOpenMobile]);
 
   // Close infobar when switching between mobile and desktop to prevent state desync
+  const prevMobileRef = React.useRef(isMobile);
   React.useEffect(() => {
+    if (prevMobileRef.current === isMobile) return;
+    prevMobileRef.current = isMobile;
     setOpenMobile(false);
     _setOpen(false);
   }, [isMobile]);
@@ -135,6 +138,7 @@ function InfobarProvider({
   // Clear content and close infobar when pathname changes
   React.useEffect(() => {
     if (contentPathname !== null && contentPathname !== pathname) {
+      // oxlint-disable-next-line react/set-state-in-effect -- resetting transient UI state on route change is the effect's purpose.
       setIsPathnameChanging(true);
       setContent(null);
       setContentPathname(null);
@@ -146,7 +150,8 @@ function InfobarProvider({
 
       return () => clearTimeout(timer);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- setOpen is a stable React state setter
+    return undefined;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps -- setOpen changes identity with `open`; depending on it would re-run the effect on every toggle.
   }, [pathname, contentPathname]);
 
   // Update setContent to also track pathname
@@ -195,13 +200,11 @@ function InfobarProvider({
       <TooltipProvider delayDuration={0}>
         <div
           data-slot='infobar-wrapper'
-          style={
-            {
-              '--infobar-width': INFOBAR_WIDTH,
-              '--infobar-width-icon': INFOBAR_WIDTH_ICON,
-              ...style
-            } as React.CSSProperties
-          }
+          style={{
+            '--infobar-width': INFOBAR_WIDTH,
+            '--infobar-width-icon': INFOBAR_WIDTH_ICON,
+            ...style
+          }}
           className={cn('group/infobar-wrapper flex flex-1 w-full', className)}
           {...props}
         >
@@ -256,11 +259,9 @@ function Infobar({
           data-slot='infobar'
           data-mobile='true'
           className='bg-sidebar text-sidebar-foreground w-(--infobar-width) p-0 [&>button]:hidden'
-          style={
-            {
-              '--infobar-width': INFOBAR_WIDTH_MOBILE
-            } as React.CSSProperties
-          }
+          style={{
+            '--infobar-width': INFOBAR_WIDTH_MOBILE
+          }}
           side={side}
         >
           <SheetHeader className='sr-only'>
@@ -281,11 +282,9 @@ function Infobar({
       data-variant={variant}
       data-side={side}
       data-slot='infobar'
-      style={
-        {
-          '--infobar-transition-duration': isPathnameChanging ? '0ms' : '300ms'
-        } as React.CSSProperties
-      }
+      style={{
+        '--infobar-transition-duration': isPathnameChanging ? '0ms' : '300ms'
+      }}
     >
       <div
         data-slot='infobar-container'
@@ -645,10 +644,11 @@ function InfobarMenuSkeleton({
 }: React.ComponentProps<'div'> & {
   showIcon?: boolean;
 }) {
-  // Random width between 50 to 90%.
+  const skeletonId = React.useId();
   const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`;
-  }, []);
+    const seed = Array.from(skeletonId).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    return `${(seed % 41) + 50}%`;
+  }, [skeletonId]);
 
   return (
     <div
@@ -661,11 +661,9 @@ function InfobarMenuSkeleton({
       <Skeleton
         className='h-4 max-w-(--skeleton-width) flex-1'
         data-infobar='menu-skeleton-text'
-        style={
-          {
-            '--skeleton-width': width
-          } as React.CSSProperties
-        }
+        style={{
+          '--skeleton-width': width
+        }}
       />
     </div>
   );

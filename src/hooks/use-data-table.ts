@@ -67,9 +67,11 @@ interface UseDataTableProps<TData>
 }
 
 export function useDataTable<TData>(props: UseDataTableProps<TData>) {
+  'use no memo'; // TanStack Table mutates its own state; opt out of React Compiler.
+
   const {
     columns,
-    pageCount = -1,
+    pageCount,
     initialState,
     history = 'replace',
     debounceMs = DEBOUNCE_MS,
@@ -90,7 +92,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
       throttleMs,
       debounceMs,
       clearOnDefault,
-      startTransition
+      ...(startTransition ? { startTransition } : {})
     }),
     [history, scroll, shallow, throttleMs, debounceMs, clearOnDefault, startTransition]
   );
@@ -138,7 +140,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
   );
 
   const columnIds = React.useMemo(() => {
-    return new Set(columns.map((column) => column.id).filter(Boolean) as string[]);
+    return new Set(columns.map((column) => column.id).filter((id): id is string => Boolean(id)));
   }, [columns]);
 
   const [sorting, setSorting] = useQueryState(
@@ -152,9 +154,11 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     (updaterOrValue: Updater<SortingState>) => {
       if (typeof updaterOrValue === 'function') {
         const newSorting = updaterOrValue(sorting);
-        setSorting(newSorting as ExtendedColumnSort<TData>[]);
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the query parser validates sort ids against columnIds
+        void setSorting(newSorting as ExtendedColumnSort<TData>[]);
       } else {
-        setSorting(updaterOrValue as ExtendedColumnSort<TData>[]);
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the query parser validates sort ids against columnIds
+        void setSorting(updaterOrValue as ExtendedColumnSort<TData>[]);
       }
     },
     [sorting, setSorting]
@@ -224,7 +228,14 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
         const filterUpdates = next.reduce<Record<string, string | string[] | null>>(
           (acc, filter) => {
             if (filterableColumns.find((column) => column.id === filter.id)) {
-              acc[filter.id] = filter.value as string | string[];
+              const value = filter.value;
+              if (typeof value === 'string') {
+                acc[filter.id] = value;
+              } else if (Array.isArray(value)) {
+                acc[filter.id] = value.filter(
+                  (entry): entry is string => typeof entry === 'string'
+                );
+              }
             }
             return acc;
           },
@@ -244,10 +255,11 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     [debouncedSetFilterValues, filterableColumns, enableAdvancedFilter]
   );
 
+  // oxlint-disable-next-line react/incompatible-library -- TanStack Table owns mutable state and is not React Compiler compatible.
   const table = useReactTable({
     ...tableProps,
     columns,
-    initialState,
+    ...(initialState ? { initialState } : {}),
     pageCount,
     state: {
       pagination,

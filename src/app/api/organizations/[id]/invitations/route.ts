@@ -66,7 +66,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   if (membershipOrError instanceof NextResponse) return membershipOrError;
   const actorMembership = membershipOrError;
 
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const parsed = inviteMemberSchema.safeParse(body);
   if (!parsed.success) {
     return err(parsed.error.issues[0]?.message ?? 'Invalid input');

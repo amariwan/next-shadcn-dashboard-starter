@@ -16,9 +16,7 @@ export async function proxy(request: NextRequest) {
   // 2. Identify if the requested route is a protected dashboard route
   const segments = pathname.split('/').filter(Boolean);
   const isFirstSegmentLocale = segments[0] ? hasLocale(routing.locales, segments[0]) : false;
-  const pathWithoutLocale = isFirstSegmentLocale
-    ? '/' + segments.slice(1).join('/')
-    : pathname;
+  const pathWithoutLocale = isFirstSegmentLocale ? '/' + segments.slice(1).join('/') : pathname;
 
   const isDashboardRoute = pathWithoutLocale.startsWith('/dashboard');
 
@@ -40,10 +38,7 @@ export async function proxy(request: NextRequest) {
           : `/${activeLocale}/auth/sign-in`;
 
       const signInUrl = new URL(signInPath, request.url);
-      signInUrl.searchParams.set(
-        'callbackUrl',
-        request.nextUrl.pathname + request.nextUrl.search
-      );
+      signInUrl.searchParams.set('callbackUrl', request.nextUrl.pathname + request.nextUrl.search);
       return NextResponse.redirect(signInUrl);
     }
   }

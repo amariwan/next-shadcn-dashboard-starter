@@ -12,7 +12,8 @@ import {
   hasOrgPermission,
   canAssignRole,
   canRemoveMember,
-  canInviteRole
+  canInviteRole,
+  isOrgRole
 } from '@/lib/auth/rbac';
 import { logAuditAction, logSecurityEvent } from './audit-service';
 import type {
@@ -50,8 +51,8 @@ export async function listOrganizations(userId: string) {
     name: m.organization.name,
     slug: m.organization.slug,
     image: m.organization.image,
-    role: m.role as OrgRole,
-    memberCount: m.organization._count.memberships,
+    role: isOrgRole(m.role) ? m.role : 'member',
+    memberCount: m.organization['_count'].memberships,
     joinedAt: m.createdAt.toISOString()
   }));
 }
@@ -113,7 +114,7 @@ export async function renameOrganizationById({
     include: { organization: true }
   });
 
-  if (!membership || !hasOrgPermission(membership.role as OrgRole, 'organization.update')) {
+  if (!membership || !hasOrgPermission(membership.role, 'organization.update')) {
     await logSecurityEvent({
       userId: actorId,
       action: 'security:unauthorized_attempt',
@@ -153,7 +154,7 @@ export async function deleteOrganizationById({ id, actorId }: { id: string; acto
     include: { organization: true }
   });
 
-  if (!membership || !hasOrgPermission(membership.role as OrgRole, 'organization.delete')) {
+  if (!membership || !hasOrgPermission(membership.role, 'organization.delete')) {
     await logSecurityEvent({
       userId: actorId,
       action: 'security:unauthorized_attempt',
@@ -211,7 +212,7 @@ export async function updateMemberRoleById({
     where: { userId_organizationId: { userId: actorId, organizationId } }
   });
 
-  if (!actor || !hasOrgPermission(actor.role as OrgRole, 'roles.manage')) {
+  if (!actor || !hasOrgPermission(actor.role, 'roles.manage')) {
     await logSecurityEvent({
       userId: actorId,
       action: 'security:unauthorized_attempt',
@@ -228,7 +229,7 @@ export async function updateMemberRoleById({
   if (!target) throw new Error('Member not found');
 
   // Privilege escalation check
-  if (!canAssignRole(actor.role as OrgRole, target.role as OrgRole, role)) {
+  if (!canAssignRole(actor.role, target.role, role)) {
     await logSecurityEvent({
       userId: actorId,
       action: 'security:privilege_escalation',
@@ -292,7 +293,7 @@ export async function removeMemberById({
     throw new Error('Forbidden');
   }
 
-  if (!isSelf && !hasOrgPermission(actor.role as OrgRole, 'members.manage')) {
+  if (!isSelf && !hasOrgPermission(actor.role, 'members.manage')) {
     await logSecurityEvent({
       userId: actorId,
       action: 'security:unauthorized_attempt',
@@ -308,7 +309,7 @@ export async function removeMemberById({
   });
   if (!target) throw new Error('Member not found');
 
-  if (!canRemoveMember(actor.role as OrgRole, target.role as OrgRole, isSelf)) {
+  if (!canRemoveMember(actor.role, target.role, isSelf)) {
     await logSecurityEvent({
       userId: actorId,
       action: 'security:privilege_escalation',
@@ -354,7 +355,7 @@ export async function listInvitations(organizationId: string, actorId?: string) 
     const actor = await prisma.organizationMembership.findUnique({
       where: { userId_organizationId: { userId: actorId, organizationId } }
     });
-    if (!actor || !hasOrgPermission(actor.role as OrgRole, 'invitations.read')) {
+    if (!actor || !hasOrgPermission(actor.role, 'invitations.read')) {
       await logSecurityEvent({
         userId: actorId,
         action: 'security:unauthorized_attempt',
@@ -389,7 +390,7 @@ export async function createInvitation({
   const actor = await prisma.organizationMembership.findUnique({
     where: { userId_organizationId: { userId: invitedById, organizationId } }
   });
-  if (!actor || !hasOrgPermission(actor.role as OrgRole, 'invitations.manage')) {
+  if (!actor || !hasOrgPermission(actor.role, 'invitations.manage')) {
     await logSecurityEvent({
       userId: invitedById,
       action: 'security:unauthorized_attempt',
@@ -399,7 +400,7 @@ export async function createInvitation({
     }).catch(() => null);
     throw new Error('Forbidden');
   }
-  if (!canInviteRole(actor.role as OrgRole, role)) {
+  if (!canInviteRole(actor.role, role)) {
     await logSecurityEvent({
       userId: invitedById,
       action: 'security:privilege_escalation',
@@ -454,7 +455,7 @@ export async function revokeInvitationById({
   const actor = await prisma.organizationMembership.findUnique({
     where: { userId_organizationId: { userId: actorId, organizationId } }
   });
-  if (!actor || !hasOrgPermission(actor.role as OrgRole, 'invitations.manage')) {
+  if (!actor || !hasOrgPermission(actor.role, 'invitations.manage')) {
     await logSecurityEvent({
       userId: actorId,
       action: 'security:unauthorized_attempt',
@@ -559,12 +560,13 @@ export async function acceptInvitationByToken({
 }
 
 function slugify(text: string): string {
-  const base = text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48) || 'workspace';
+  const base =
+    text
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'workspace';
   const suffix = randomBytes(4).toString('hex');
   return `${base}-${suffix}`;
 }

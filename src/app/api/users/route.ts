@@ -16,6 +16,7 @@
 // ============================================================
 
 import { fakeUsers } from '@/constants/mock-api-users';
+import { userSchema } from '@/features/users/schemas/user';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
@@ -30,16 +31,22 @@ export async function GET(request: NextRequest) {
   const data = await fakeUsers.getUsers({
     page,
     limit,
-    roles,
-    search,
-    sort
+    ...(roles ? { roles } : {}),
+    ...(search ? { search } : {}),
+    ...(sort ? { sort } : {})
   });
 
   return NextResponse.json(data);
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const data = await fakeUsers.createUser(body);
+  const parsed = userSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid input' },
+      { status: 400 }
+    );
+  }
+  const data = await fakeUsers.createUser(parsed.data);
   return NextResponse.json(data, { status: 201 });
 }

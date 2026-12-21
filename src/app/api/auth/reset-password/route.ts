@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleForgotPassword(request: NextRequest) {
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const parsed = forgotSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -66,13 +66,13 @@ async function handleForgotPassword(request: NextRequest) {
   const resetUrl = `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/auth/reset-password/${token}`;
 
   // In development, log the reset URL. In production, send via email provider.
-  console.log(`[Password Reset] ${user.email}: ${resetUrl}`);
+  console.warn(`[Password Reset] ${user.email}: ${resetUrl}`);
 
   return NextResponse.json({ success: true, resetUrl });
 }
 
 async function handleResetPassword(request: NextRequest) {
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const parsed = resetSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

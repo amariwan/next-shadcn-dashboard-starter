@@ -9,7 +9,7 @@ import { getSortingStateParser } from '@/lib/parsers';
 import { productsQueryOptions } from '../../api/queries';
 import { columns } from './columns';
 
-const columnIds = columns.map((c) => c.id).filter(Boolean) as string[];
+const columnIds = columns.map((c) => c.id).filter((id): id is string => Boolean(id));
 
 export function ProductTable() {
   const [params] = useQueryStates({

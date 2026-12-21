@@ -80,7 +80,7 @@ export function NotificationCenter() {
                   body={notification.body}
                   status={notification.status}
                   createdAt={notification.createdAt}
-                  actions={notification.actions}
+                  {...(notification.actions ? { actions: notification.actions } : {})}
                   onMarkAsRead={markAsRead}
                   onAction={(notifId, actionId) => {
                     const route = actionRoutes[actionId];

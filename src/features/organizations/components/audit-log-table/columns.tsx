@@ -26,7 +26,7 @@ export const columns: ColumnDef<AuditLogItem>[] = [
   {
     id: 'createdAt',
     accessorKey: 'createdAt',
-    header: ({ column }: { column: Column<AuditLogItem, unknown> }) => (
+    header: ({ column }: { column: Column<AuditLogItem> }) => (
       <DataTableColumnHeader column={column} title='Date & Time' />
     ),
     cell: ({ row }) => {
@@ -74,7 +74,7 @@ export const columns: ColumnDef<AuditLogItem>[] = [
   {
     id: 'action',
     accessorKey: 'action',
-    header: ({ column }: { column: Column<AuditLogItem, unknown> }) => (
+    header: ({ column }: { column: Column<AuditLogItem> }) => (
       <DataTableColumnHeader column={column} title='Action' />
     ),
     cell: ({ row }) => {
@@ -109,10 +109,7 @@ export const columns: ColumnDef<AuditLogItem>[] = [
           <Badge variant='outline' className='text-[10px] uppercase font-semibold'>
             {type}
           </Badge>
-          <span
-            className='font-mono text-muted-foreground truncate max-w-[120px]'
-            title={id}
-          >
+          <span className='font-mono text-muted-foreground truncate max-w-[120px]' title={id}>
             {id}
           </span>
         </div>
@@ -130,9 +127,7 @@ export const columns: ColumnDef<AuditLogItem>[] = [
       return (
         <div className='flex items-center gap-1 text-xs text-muted-foreground'>
           <Icons.building className='h-3.5 w-3.5 shrink-0' />
-          <span className='truncate max-w-[140px]'>
-            {orgName || 'Global'}
-          </span>
+          <span className='truncate max-w-[140px]'>{orgName || 'Global'}</span>
         </div>
       );
     },

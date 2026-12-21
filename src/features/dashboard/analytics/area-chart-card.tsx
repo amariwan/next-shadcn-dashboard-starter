@@ -11,7 +11,7 @@ import {
   CardAction
 } from '@/components/ui/card';
 import {
-  ChartConfig,
+  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent
@@ -91,7 +91,11 @@ export function AreaChartCard({
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className='aspect-auto h-[240px] w-full'>
-          <AreaChart accessibilityLayer data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <AreaChart
+            accessibilityLayer
+            data={data}
+            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+          >
             <defs>
               {areas.map((a) => (
                 <linearGradient key={a.key} id={`fill-${a.key}`} x1='0' y1='0' x2='0' y2='1'>

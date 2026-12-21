@@ -35,12 +35,7 @@ export function KPICard({
   className
 }: KPICardProps) {
   return (
-    <Card
-      className={cn(
-        'relative overflow-hidden transition-all hover:shadow-sm',
-        className
-      )}
-    >
+    <Card className={cn('relative overflow-hidden transition-all hover:shadow-sm', className)}>
       <CardHeader className='pb-2'>
         <div className='flex items-center justify-between'>
           <CardDescription className='font-medium'>{title}</CardDescription>

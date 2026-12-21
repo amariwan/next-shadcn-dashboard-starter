@@ -31,14 +31,14 @@ import { navGroups } from '@/config/nav-config';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useFilteredNavGroups } from '@/hooks/use-nav';
 import { signOut } from 'next-auth/react';
-import { Link, usePathname, useRouter } from '@/i18n/navigation';
+import { Link, toHref, usePathname, useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { Icons } from '../icons';
 
 export default function AppSidebar() {
   const pathname = usePathname();
-  const { isOpen } = useMediaQuery();
+  useMediaQuery();
   const router = useRouter();
   const filteredGroups = useFilteredNavGroups(navGroups);
   const t = useTranslations('nav');
@@ -83,10 +83,6 @@ export default function AppSidebar() {
     }
   };
 
-  React.useEffect(() => {
-    // Side effects based on sidebar state changes
-  }, [isOpen]);
-
   return (
     <Sidebar collapsible='icon'>
       <SidebarHeader className='group-data-[collapsible=icon]:pt-4'>
@@ -112,7 +108,9 @@ export default function AppSidebar() {
       <SidebarContent className='overflow-x-hidden'>
         {filteredGroups.map((group) => (
           <SidebarGroup key={group.label || 'ungrouped'} className='py-0'>
-            {group.label && <SidebarGroupLabel>{getTranslatedTitle(group.label)}</SidebarGroupLabel>}
+            {group.label && (
+              <SidebarGroupLabel>{getTranslatedTitle(group.label)}</SidebarGroupLabel>
+            )}
             <SidebarMenu>
               {group.items.map((item) => {
                 const Icon = item.icon ? Icons[item.icon] : Icons.logo;
@@ -126,7 +124,10 @@ export default function AppSidebar() {
                   >
                     <SidebarMenuItem>
                       <CollapsibleTrigger asChild>
-                        <SidebarMenuButton tooltip={translatedTitle} isActive={pathname === item.url}>
+                        <SidebarMenuButton
+                          tooltip={translatedTitle}
+                          isActive={pathname === item.url}
+                        >
                           {item.icon && <Icon />}
                           <span>{translatedTitle}</span>
                           <Icons.chevronRight className='ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90' />
@@ -137,7 +138,7 @@ export default function AppSidebar() {
                           {item.items?.map((subItem) => (
                             <SidebarMenuSubItem key={subItem.title}>
                               <SidebarMenuSubButton asChild isActive={pathname === subItem.url}>
-                                <Link href={subItem.url as any}>
+                                <Link href={toHref(subItem.url)}>
                                   <span>{getTranslatedTitle(subItem.title)}</span>
                                 </Link>
                               </SidebarMenuSubButton>
@@ -154,7 +155,7 @@ export default function AppSidebar() {
                       tooltip={translatedTitle}
                       isActive={pathname === item.url}
                     >
-                      <Link href={item.url as any}>
+                      <Link href={toHref(item.url)}>
                         <Icon />
                         <span>{translatedTitle}</span>
                       </Link>
@@ -208,7 +209,7 @@ export default function AppSidebar() {
                   <Button
                     variant='ghost'
                     className='p-0 w-full h-auto justify-start'
-                    onClick={() => signOut({ redirectTo: '/' })}
+                    onClick={() => void signOut({ redirectTo: '/' })}
                   >
                     {t('logout')}
                   </Button>

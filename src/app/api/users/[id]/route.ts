@@ -5,14 +5,21 @@
 // ============================================================
 
 import { fakeUsers } from '@/constants/mock-api-users';
+import { userSchema } from '@/features/users/schemas/user';
 import { NextRequest, NextResponse } from 'next/server';
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function PUT(request: NextRequest, { params }: Params) {
   const { id } = await params;
-  const body = await request.json();
-  const data = await fakeUsers.updateUser(Number(id), body);
+  const parsed = userSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid input' },
+      { status: 400 }
+    );
+  }
+  const data = await fakeUsers.updateUser(Number(id), parsed.data);
 
   if (!data.success) {
     return NextResponse.json(data, { status: 404 });

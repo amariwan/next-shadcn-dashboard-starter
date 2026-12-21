@@ -19,10 +19,7 @@ export async function GET(request: NextRequest) {
     !verificationToken.identifier.startsWith('verify-') ||
     verificationToken.expires.getTime() < Date.now()
   ) {
-    return NextResponse.json(
-      { error: 'Verification link is invalid or expired' },
-      { status: 404 }
-    );
+    return NextResponse.json({ error: 'Verification link is invalid or expired' }, { status: 404 });
   }
 
   const email = verificationToken.identifier.replace('verify-', '');

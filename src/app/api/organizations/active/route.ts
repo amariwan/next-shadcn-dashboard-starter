@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ACTIVE_ORG_COOKIE, getOrgPrisma, type OrgRole } from '@/lib/auth/organization';
+import { z } from 'zod';
+import { ACTIVE_ORG_COOKIE, getOrgPrisma } from '@/lib/auth/organization';
 import { getOrgPermissions } from '@/lib/auth/rbac';
 import { getSessionOr401, err } from '../_lib';
 
@@ -28,11 +29,12 @@ export async function POST(request: NextRequest) {
   if (sessionOrError instanceof NextResponse) return sessionOrError;
   const session = sessionOrError;
 
-  const body = await request.json().catch(() => null);
-  const orgId = body?.orgId;
-  if (typeof orgId !== 'string' || !orgId) {
+  const body: unknown = await request.json().catch(() => null);
+  const parsed = z.object({ orgId: z.string().min(1) }).safeParse(body);
+  if (!parsed.success) {
     return err('orgId is required');
   }
+  const { orgId } = parsed.data;
 
   // Database check: verify active membership
   const prisma = getOrgPrisma();
@@ -41,7 +43,7 @@ export async function POST(request: NextRequest) {
   });
   if (!membership) return err('Organization not found', 404);
 
-  const permissions = getOrgPermissions(membership.role as OrgRole);
+  const permissions = getOrgPermissions(membership.role);
   const res = NextResponse.json({
     success: true,
     activeOrgId: orgId,

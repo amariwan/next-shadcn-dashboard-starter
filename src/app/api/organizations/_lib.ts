@@ -16,7 +16,7 @@ export type MembershipWithOrg = OrganizationMembership & {
 /** Returns the session, or an error Response to return directly. */
 export async function getSessionOr401(): Promise<Session | NextResponse> {
   try {
-    const session = (await auth()) as Session | null;
+    const session = await auth();
     if (!session?.user?.id) {
       return err('Unauthorized', 401);
     }
@@ -29,7 +29,8 @@ export async function getSessionOr401(): Promise<Session | NextResponse> {
 const RANK: Record<OrgRole, number> = { member: 0, admin: 1, owner: 2 };
 
 export function roleAtLeast(role: string, minimum: OrgRole): boolean {
-  return (RANK[role as OrgRole] ?? -1) >= RANK[minimum];
+  if (!isValidOrgRole(role)) return false;
+  return RANK[role] >= RANK[minimum];
 }
 
 export function isValidOrgRole(role: unknown): role is OrgRole {
@@ -78,7 +79,7 @@ export async function getMembershipWithPermissionOr403(
   if (!membership) {
     return err('Organization not found', 404);
   }
-  if (!hasOrgPermission(membership.role as OrgRole, permission)) {
+  if (!hasOrgPermission(membership.role, permission)) {
     return err('Forbidden', 403);
   }
   return membership;

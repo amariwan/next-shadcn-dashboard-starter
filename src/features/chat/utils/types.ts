@@ -11,7 +11,7 @@ export type Message = {
   author: string;
   text: string;
   timestamp: string;
-  attachments?: Attachment[];
+  attachments?: Attachment[] | undefined;
 };
 
 export type ConversationStatus = 'online' | 'offline';

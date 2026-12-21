@@ -1,5 +1,5 @@
 import { getOrgPrisma } from '@/lib/auth/organization';
-import { hasOrgPermission, type OrgPermission, type OrgRole, type MembershipWithOrg } from './rbac';
+import { hasOrgPermission, type OrgPermission, type MembershipWithOrg } from './rbac';
 
 /**
  * Server-side authority check: Load membership directly from the database and verify permissions.
@@ -20,9 +20,9 @@ export async function verifyOrgAccess(
     throw new Error('Organization not found');
   }
 
-  if (!hasOrgPermission(membership.role as OrgRole, permission)) {
+  if (!hasOrgPermission(membership.role, permission)) {
     throw new Error('Forbidden');
   }
 
-  return membership as MembershipWithOrg;
+  return membership;
 }

@@ -27,10 +27,7 @@ interface ErrorBoundaryState {
   error?: Error;
 }
 
-export class WidgetErrorBoundary extends React.Component<
-  ErrorBoundaryProps,
-  ErrorBoundaryState
-> {
+export class WidgetErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
@@ -40,7 +37,7 @@ export class WidgetErrorBoundary extends React.Component<
     return { hasError: true, error };
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       return (
         <Card className='border-destructive/30 flex h-full min-h-[160px] flex-col justify-center text-center'>
@@ -97,14 +94,9 @@ export function SortableWidgetWrapper({
   onConfigure,
   isCustomizing = false
 }: SortableWidgetWrapperProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging
-  } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id
+  });
 
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
@@ -116,11 +108,7 @@ export function SortableWidgetWrapper({
   const colClass = SIZE_COLUMN_CLASSES[size] ?? 'col-span-1';
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={cn('group relative flex flex-col', colClass)}
-    >
+    <div ref={setNodeRef} style={style} className={cn('group relative flex flex-col', colClass)}>
       {/* Widget Header Controls */}
       {isCustomizing && (
         <div className='bg-background/90 border-border/80 absolute -top-3 right-3 z-30 flex items-center gap-1 rounded-md border px-1.5 py-0.5 shadow-xs backdrop-blur-sm'>

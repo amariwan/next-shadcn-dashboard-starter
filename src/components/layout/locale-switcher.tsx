@@ -17,7 +17,8 @@ import { Icons } from '@/components/icons';
 import { setUserLocalePreference } from '@/features/profile/actions';
 
 export function LocaleSwitcher() {
-  const currentLocale = useLocale() as Locale;
+  const activeLocale = useLocale();
+  const currentLocale: Locale = locales.find((locale) => locale === activeLocale) ?? 'en';
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations('common.language');
@@ -47,9 +48,7 @@ export function LocaleSwitcher() {
           aria-label={t('selectLanguage')}
         >
           <span className='text-base leading-none'>{active.flag}</span>
-          <span className='hidden uppercase font-semibold sm:inline-block'>
-            {currentLocale}
-          </span>
+          <span className='hidden uppercase font-semibold sm:inline-block'>{currentLocale}</span>
           <Icons.chevronDown className='h-3.5 w-3.5 opacity-60' />
         </Button>
       </DropdownMenuTrigger>
@@ -70,9 +69,7 @@ export function LocaleSwitcher() {
               <div className='flex items-center gap-2'>
                 <span className='text-base leading-none'>{item.flag}</span>
                 <span>{item.nativeName}</span>
-                <span className='text-muted-foreground uppercase text-[10px]'>
-                  ({loc})
-                </span>
+                <span className='text-muted-foreground uppercase text-[10px]'>({loc})</span>
               </div>
               {isSelected && <Icons.check className='h-3.5 w-3.5 text-primary' />}
             </DropdownMenuItem>

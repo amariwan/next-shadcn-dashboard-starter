@@ -1,17 +1,35 @@
 import { getRequestConfig } from 'next-intl/server';
-import { routing } from './routing';
-import { hasLocale } from 'next-intl';
+import { routing, type Locale } from './routing';
+
+// Each JSON module keeps its own inferred shape, and the exhaustive switch
+// gives every locale a concrete return type instead of a dynamic-import `any`.
+async function loadMessages(locale: Locale) {
+  switch (locale) {
+    case 'en':
+      return (await import('../../messages/en.json')).default;
+    case 'de':
+      return (await import('../../messages/de.json')).default;
+    case 'fr':
+      return (await import('../../messages/fr.json')).default;
+    case 'es':
+      return (await import('../../messages/es.json')).default;
+    case 'uk':
+      return (await import('../../messages/uk.json')).default;
+    default: {
+      const unreachable: never = locale;
+      return unreachable;
+    }
+  }
+}
 
 export default getRequestConfig(async ({ requestLocale }) => {
-  let locale = await requestLocale;
-
-  if (!locale || !hasLocale(routing.locales, locale)) {
-    locale = routing.defaultLocale;
-  }
+  const requested = await requestLocale;
+  const locale =
+    routing.locales.find((candidate) => candidate === requested) ?? routing.defaultLocale;
 
   return {
     locale,
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    messages: await loadMessages(locale),
     formats: {
       dateTime: {
         short: {

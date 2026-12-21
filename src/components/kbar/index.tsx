@@ -27,7 +27,7 @@ export default function KBar({ children }: { children: React.ReactNode }) {
           ? {
               id: `${navItem.title.toLowerCase()}Action`,
               name: navItem.title,
-              shortcut: navItem.shortcut,
+              ...(navItem.shortcut ? { shortcut: navItem.shortcut } : {}),
               keywords: navItem.title.toLowerCase(),
               section: 'Navigation',
               subtitle: `Go to ${navItem.title}`,
@@ -40,7 +40,7 @@ export default function KBar({ children }: { children: React.ReactNode }) {
         navItem.items?.map((childItem) => ({
           id: `${childItem.title.toLowerCase()}Action`,
           name: childItem.title,
-          shortcut: childItem.shortcut,
+          ...(childItem.shortcut ? { shortcut: childItem.shortcut } : {}),
           keywords: childItem.title.toLowerCase(),
           section: navItem.title,
           subtitle: `Go to ${childItem.title}`,

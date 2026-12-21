@@ -2,10 +2,7 @@ import { getOrgPrisma } from '@/lib/auth/organization';
 import { widgetRegistry } from '../widgets/registry';
 import type { DashboardLayoutData, WidgetLayoutItem } from '../widgets/types';
 import { z } from 'zod';
-import {
-  widgetLayoutItemSchema,
-  dashboardLayoutDataSchema
-} from '../schemas';
+import { widgetLayoutItemSchema, dashboardLayoutDataSchema } from '../schemas';
 
 export { widgetLayoutItemSchema, dashboardLayoutDataSchema };
 
@@ -40,11 +37,14 @@ export async function getDashboardLayout({
   }
 
   try {
-    const parsed = JSON.parse(stored.layout);
+    const parsed: unknown = JSON.parse(stored.layout);
     const valid = dashboardLayoutDataSchema.safeParse(parsed);
     if (valid.success) {
       return {
-        layout: valid.data,
+        layout: {
+          items: valid.data.items,
+          ...(valid.data.updatedAt ? { updatedAt: valid.data.updatedAt } : {})
+        },
         isDefault: false
       };
     }
@@ -74,7 +74,7 @@ export async function saveDashboardLayout({
 }): Promise<DashboardLayoutData> {
   const prisma = getOrgPrisma();
 
-  const validatedItems = z.array(widgetLayoutItemSchema).parse(items);
+  const validatedItems = z.array(widgetLayoutItemSchema).parse(items) as WidgetLayoutItem[];
   const layoutData: DashboardLayoutData = {
     items: validatedItems,
     updatedAt: new Date().toISOString()

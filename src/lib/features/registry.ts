@@ -1,25 +1,24 @@
 import type { DashboardFeature, FeatureContext } from './types';
-import type { OrgPermission } from '@/lib/auth/rbac';
 import { z } from 'zod';
 
 class FeatureRegistry {
-  private features = new Map<string, DashboardFeature>();
+  // Config types are erased at the registry boundary; consumers that care about
+  // a feature's config validate it against `configSchema` at runtime.
+  private features = new Map<string, DashboardFeature<unknown>>();
 
   constructor() {
     this.registerDefaults();
   }
 
-  public register<TConfig = Record<string, unknown>>(
-    feature: DashboardFeature<TConfig>
-  ): void {
-    this.features.set(feature.id, feature as unknown as DashboardFeature);
+  public register<TConfig = Record<string, unknown>>(feature: DashboardFeature<TConfig>): void {
+    this.features.set(feature.id, feature);
   }
 
-  public get(id: string): DashboardFeature | undefined {
+  public get(id: string): DashboardFeature<unknown> | undefined {
     return this.features.get(id);
   }
 
-  public getAll(): DashboardFeature[] {
+  public getAll(): DashboardFeature<unknown>[] {
     return Array.from(this.features.values());
   }
 
@@ -57,9 +56,7 @@ class FeatureRegistry {
     if (context && feature.requiredPermissions && feature.requiredPermissions.length > 0) {
       const userPermissions = context.permissions ?? [];
       const isSystemAdmin = context.systemRole === 'admin';
-      const hasAll = feature.requiredPermissions.every((p) =>
-        userPermissions.includes(p as OrgPermission)
-      );
+      const hasAll = feature.requiredPermissions.every((p) => userPermissions.includes(p));
       if (!hasAll && !isSystemAdmin) {
         return false;
       }
@@ -85,7 +82,7 @@ class FeatureRegistry {
   /**
    * Returns all features currently enabled for the given context.
    */
-  public getEnabledFeatures(context?: FeatureContext): DashboardFeature[] {
+  public getEnabledFeatures(context?: FeatureContext): DashboardFeature<unknown>[] {
     return this.getAll().filter((f) => this.isEnabled(f.id, context));
   }
 

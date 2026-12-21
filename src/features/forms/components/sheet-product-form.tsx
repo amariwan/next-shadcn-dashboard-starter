@@ -42,8 +42,16 @@ export default function SheetProductForm() {
       description: ''
     },
     validators: {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TanStack Form validator type mismatch with Zod
-      onSubmit: productSchema as any
+      onSubmit: ({ value }) => {
+        const result = productSchema.safeParse(value);
+        if (result.success) return undefined;
+        const issue = result.error.issues[0];
+        const field = issue?.path[0];
+        return {
+          form: issue?.message ?? 'Invalid form',
+          fields: field ? { [String(field)]: issue?.message ?? 'Invalid value' } : {}
+        };
+      }
     },
     onSubmit: () => {
       alert('Product created successfully!');

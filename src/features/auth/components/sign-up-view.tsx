@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { GitHubLogoIcon } from '@radix-ui/react-icons';
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useState } from 'react';
 import { signIn } from '@/lib/auth/client';
@@ -20,15 +20,17 @@ export const metadata: Metadata = {
   description: 'Authentication forms built using the components.'
 };
 
-const signUpSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  email: z.string().email(),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  confirmPassword: z.string()
-}).refine(data => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ['confirmPassword']
-});
+const signUpSchema = z
+  .object({
+    name: z.string().min(1, 'Name is required'),
+    email: z.string().email(),
+    password: z.string().min(6, 'Password must be at least 6 characters'),
+    confirmPassword: z.string()
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword']
+  });
 
 export default function SignUpViewPage() {
   const router = useRouter();
@@ -37,9 +39,11 @@ export default function SignUpViewPage() {
   const t = useTranslations('auth');
   const tProfile = useTranslations('profile');
 
-  async function startTransition(cb: () => Promise<void>) {
+  function startTransition(cb: () => Promise<void>) {
     setIsPending(true);
-    cb().finally(() => setIsPending(false));
+    cb()
+      .catch(() => setError('Something went wrong. Please try again.'))
+      .finally(() => setIsPending(false));
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -121,7 +125,7 @@ export default function SignUpViewPage() {
           </blockquote>
         </div>
       </div>
-      <div className='flex h-full items-center justify-center p-4 lg:p-8'>
+      <main className='flex h-full items-center justify-center p-4 lg:p-8'>
         <div className='flex w-full max-w-md flex-col items-center justify-center space-y-6'>
           <a
             className='inline-flex hover:text-yellow-200'
@@ -134,42 +138,24 @@ export default function SignUpViewPage() {
               <span className='ml-1 inline'>Star on GitHub</span>{' '}
             </div>
           </a>
-          <form onSubmit={onSubmit} className='space-y-4 w-full'>
+          <form onSubmit={(event) => void onSubmit(event)} className='space-y-4 w-full'>
             <div className='space-y-2'>
               <Label htmlFor='name'>{tProfile('name')}</Label>
               <Input id='name' name='name' required placeholder={tProfile('namePlaceholder')} />
             </div>
             <div className='space-y-2'>
               <Label htmlFor='email'>{t('email')}</Label>
-              <Input
-                id='email'
-                name='email'
-                type='email'
-                required
-                placeholder='you@example.com'
-              />
+              <Input id='email' name='email' type='email' required placeholder='you@example.com' />
             </div>
             <div className='space-y-2'>
               <Label htmlFor='password'>{t('password')}</Label>
-              <Input
-                id='password'
-                name='password'
-                type='password'
-                required
-              />
+              <Input id='password' name='password' type='password' required />
             </div>
             <div className='space-y-2'>
               <Label htmlFor='confirmPassword'>{t('confirmNewPassword')}</Label>
-              <Input
-                id='confirmPassword'
-                name='confirmPassword'
-                type='password'
-                required
-              />
+              <Input id='confirmPassword' name='confirmPassword' type='password' required />
             </div>
-            {error && (
-              <p className='text-destructive text-sm text-center'>{error}</p>
-            )}
+            {error && <p className='text-destructive text-sm text-center'>{error}</p>}
             <Button type='submit' className='w-full' disabled={isPending}>
               {t('signUp')}
             </Button>
@@ -217,7 +203,7 @@ export default function SignUpViewPage() {
             </Link>
           </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -16,6 +16,7 @@ function useCallbackRef<T extends (...args: never[]) => unknown>(callback: T | u
   });
 
   // https://github.com/facebook/react/issues/19240
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a generic function proxy cannot be expressed without a cast
   return React.useMemo(() => ((...args) => callbackRef.current?.(...args)) as T, []);
 }
 

@@ -59,7 +59,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   );
   if (membershipOrError instanceof NextResponse) return membershipOrError;
 
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const parsed = updateMemberRoleSchema.safeParse(body);
   if (!parsed.success) {
     return err(parsed.error.issues[0]?.message ?? 'Invalid input');

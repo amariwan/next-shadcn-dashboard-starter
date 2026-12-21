@@ -62,7 +62,7 @@ export function UserFormSheet({ user, open, onOpenChange }: UserFormSheetProps) 
       phone: user?.phone ?? '',
       role: user?.role ?? '',
       status: user?.status ?? 'Active'
-    } as UserFormValues,
+    },
     validators: {
       onSubmit: userSchema
     },

@@ -16,11 +16,7 @@ export const metadata = {
   title: 'Dashboard: Workspaces'
 };
 
-export default async function Page({
-  params
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'workspaces' });
@@ -32,10 +28,7 @@ export default async function Page({
   void queryClient.prefetchQuery(organizationsQueryOptions());
 
   return (
-    <PageContainer
-      pageTitle={t('title')}
-      pageDescription={t('description')}
-    >
+    <PageContainer pageTitle={t('title')} pageDescription={t('description')}>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <Suspense fallback={<WorkspaceListSkeleton />}>
           <WorkspaceList />

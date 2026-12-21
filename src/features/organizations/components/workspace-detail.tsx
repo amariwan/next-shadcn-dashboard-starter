@@ -46,6 +46,7 @@ import {
   canAssignRole,
   canRemoveMember,
   canInviteRole,
+  isOrgRole,
   type OrgRole
 } from '@/lib/auth/rbac';
 import {
@@ -71,25 +72,24 @@ const ROLE_OPTIONS: OrgRole[] = ['member', 'admin', 'owner'];
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
+
+  async function copyText() {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const el = document.createElement('textarea');
+      el.value = text;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   return (
-    <Button
-      variant='outline'
-      size='sm'
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch {
-          const el = document.createElement('textarea');
-          el.value = text;
-          document.body.appendChild(el);
-          el.select();
-          document.execCommand('copy');
-          document.body.removeChild(el);
-        }
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }}
-    >
+    <Button variant='outline' size='sm' onClick={() => void copyText()}>
       {copied ? <Icons.check className='mr-2 h-4 w-4' /> : <Icons.copy className='mr-2 h-4 w-4' />}
       {copied ? 'Copied' : 'Copy link'}
     </Button>
@@ -117,7 +117,7 @@ function InviteDialog({
   const mutation = useMutation({
     mutationFn: () => inviteMember(orgId, email.trim(), role),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: organizationKeys.invitations(orgId)
       });
       setInviteUrl(data.inviteUrl);
@@ -177,7 +177,12 @@ function InviteDialog({
             </div>
             <div className='space-y-2'>
               <Label>Role</Label>
-              <Select value={role} onValueChange={(v) => setRole(v as OrgRole)}>
+              <Select
+                value={role}
+                onValueChange={(v) => {
+                  if (isOrgRole(v)) setRole(v);
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -226,7 +231,7 @@ function DangerZone({
   const rename = useMutation({
     mutationFn: (next: string) => renameOrganization(orgId, next),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
       toast.success('Workspace renamed');
       router.refresh();
     },
@@ -236,7 +241,7 @@ function DangerZone({
   const leave = useMutation({
     mutationFn: () => removeMember(orgId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
       toast.success('Left workspace');
       router.push('/dashboard/workspaces');
       router.refresh();
@@ -247,7 +252,7 @@ function DangerZone({
   const remove = useMutation({
     mutationFn: () => deleteOrganization(orgId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
       toast.success('Workspace deleted');
       router.push('/dashboard/workspaces');
       router.refresh();
@@ -307,7 +312,8 @@ function DangerZone({
           )}
           {isSoleOwner && (
             <p className='text-muted-foreground text-xs'>
-              As the only owner, you cannot leave. Delete the workspace or promote another member to owner first.
+              As the only owner, you cannot leave. Delete the workspace or promote another member to
+              owner first.
             </p>
           )}
           {canDelete && (
@@ -357,13 +363,13 @@ export function WorkspaceDetail({ orgId }: { orgId: string }) {
   });
 
   const invalidateMembers = () => {
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: organizationKeys.members(orgId)
     });
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: organizationKeys.active()
     });
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: organizationKeys.detail(orgId)
     });
   };
@@ -390,7 +396,7 @@ export function WorkspaceDetail({ orgId }: { orgId: string }) {
   const revokeMutation = useMutation({
     mutationFn: (invitationId: string) => revokeInvitation(orgId, invitationId),
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: organizationKeys.invitations(orgId)
       });
       toast.success('Invitation revoked');
@@ -438,9 +444,7 @@ export function WorkspaceDetail({ orgId }: { orgId: string }) {
 
                 // Check if actor has permission and authority to change this member's role
                 const canModifyThisTarget =
-                  canManageRoles &&
-                  (org.role === 'owner' || m.role !== 'owner') &&
-                  !isLastOwner;
+                  canManageRoles && (org.role === 'owner' || m.role !== 'owner') && !isLastOwner;
 
                 const assignableRoles = ROLE_OPTIONS.filter((r) =>
                   canAssignRole(org.role, m.role, r)
@@ -448,9 +452,7 @@ export function WorkspaceDetail({ orgId }: { orgId: string }) {
 
                 // Check if actor can remove this member
                 const canRemoveThisTarget =
-                  canManageMembers &&
-                  canRemoveMember(org.role, m.role, false) &&
-                  !isLastOwner;
+                  canManageMembers && canRemoveMember(org.role, m.role, false) && !isLastOwner;
 
                 return (
                   <TableRow key={m.userId}>
@@ -463,9 +465,9 @@ export function WorkspaceDetail({ orgId }: { orgId: string }) {
                         <Select
                           value={m.role}
                           disabled={roleMutation.isPending}
-                          onValueChange={(v) =>
-                            roleMutation.mutate({ userId: m.userId, role: v as OrgRole })
-                          }
+                          onValueChange={(v) => {
+                            if (isOrgRole(v)) roleMutation.mutate({ userId: m.userId, role: v });
+                          }}
                         >
                           <SelectTrigger className='w-32 capitalize'>
                             <SelectValue />
@@ -553,12 +555,7 @@ export function WorkspaceDetail({ orgId }: { orgId: string }) {
         </Card>
       )}
 
-      <DangerZone
-        orgId={orgId}
-        orgName={org.name}
-        role={org.role}
-        ownerCount={ownerCount}
-      />
+      <DangerZone orgId={orgId} orgName={org.name} role={org.role} ownerCount={ownerCount} />
     </div>
   );
 }

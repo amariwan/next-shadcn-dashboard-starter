@@ -32,6 +32,10 @@ const MAX_SERIALIZED_BYTES = 16 * 1024; // 16 KB
  * - Truncates excessively long strings
  * - Limits nesting depth and total serialized size to prevent DoS
  */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function sanitizeAuditMetadata(
   data?: Record<string, unknown> | null,
   depth = 0
@@ -54,11 +58,8 @@ export function sanitizeAuditMetadata(
       if (currentDepth > 6) return ['[MAX_DEPTH_REACHED]'];
       const sliced = val.slice(0, MAX_ARRAY_ITEMS);
       const sanitizedArray = sliced.map((item) => {
-        if (typeof item === 'object' && item !== null) {
-          if (Array.isArray(item)) {
-            return sanitizeValue(item, currentDepth + 1);
-          }
-          return sanitizeAuditMetadata(item as Record<string, unknown>, currentDepth + 1);
+        if (isPlainObject(item)) {
+          return sanitizeAuditMetadata(item, currentDepth + 1);
         }
         return sanitizeValue(item, currentDepth + 1);
       });
@@ -67,10 +68,18 @@ export function sanitizeAuditMetadata(
       }
       return sanitizedArray;
     }
-    if (typeof val === 'object') {
-      return sanitizeAuditMetadata(val as Record<string, unknown>, currentDepth + 1);
+    if (isPlainObject(val)) {
+      return sanitizeAuditMetadata(val, currentDepth + 1);
     }
-    return String(val);
+    if (
+      typeof val === 'string' ||
+      typeof val === 'number' ||
+      typeof val === 'boolean' ||
+      typeof val === 'bigint'
+    ) {
+      return String(val);
+    }
+    return JSON.stringify(val);
   };
 
   const sanitized: Record<string, unknown> = {};
@@ -189,19 +198,17 @@ export async function logSecurityEvent({
 }
 
 export interface ListAuditLogsParams {
-  organizationId?: string | null;
-  userId?: string;
-  action?: string;
-  entityType?: string;
-  search?: string;
-  page?: number;
-  limit?: number;
-  cursor?: string;
+  organizationId?: string | null | undefined;
+  userId?: string | undefined;
+  action?: string | undefined;
+  entityType?: string | undefined;
+  search?: string | undefined;
+  page?: number | undefined;
+  limit?: number | undefined;
+  cursor?: string | undefined;
 }
 
-function buildAuditWhereClause(
-  filters: ListAuditLogsParams
-): Prisma.AuditLogWhereInput {
+function buildAuditWhereClause(filters: ListAuditLogsParams): Prisma.AuditLogWhereInput {
   const where: Prisma.AuditLogWhereInput = {};
 
   if (filters.organizationId !== undefined) {
@@ -235,8 +242,8 @@ export async function listAuditLogs(
 ): Promise<AuditLogWithRelations[]> {
   const prisma = getOrgPrisma();
   const where = buildAuditWhereClause(filters);
-  const limit = Math.min(Math.max(Number(filters.limit ?? 20), 1), 100);
-  const page = Math.max(Number(filters.page ?? 1), 1);
+  const limit = Math.min(Math.max(filters.limit ?? 20, 1), 100);
+  const page = Math.max(filters.page ?? 1, 1);
   const skip = filters.cursor ? 1 : (page - 1) * limit;
 
   return prisma.auditLog.findMany({
@@ -252,9 +259,7 @@ export async function listAuditLogs(
   });
 }
 
-export async function countAuditLogs(
-  filters: ListAuditLogsParams = {}
-): Promise<number> {
+export async function countAuditLogs(filters: ListAuditLogsParams = {}): Promise<number> {
   const prisma = getOrgPrisma();
   const where = buildAuditWhereClause(filters);
   return prisma.auditLog.count({ where });

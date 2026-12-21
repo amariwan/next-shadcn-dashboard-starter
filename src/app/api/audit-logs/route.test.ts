@@ -8,8 +8,8 @@ describe('AuditLog API Route Security', () => {
     const response = await GET(req);
 
     expect(response.status).toBe(401);
-    const body = await response.json();
-    expect(body.error).toBe('Unauthorized');
+    const body: unknown = await response.json();
+    expect(body).toMatchObject({ error: 'Unauthorized' });
   });
 
   it('rejects access to cross-tenant organization without membership (401/403/404)', async () => {

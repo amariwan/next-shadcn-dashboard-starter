@@ -62,7 +62,7 @@ function Form({
     (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       e.stopPropagation();
-      form.handleSubmit();
+      void form.handleSubmit();
     },
     [form]
   );

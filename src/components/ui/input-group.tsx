@@ -66,16 +66,11 @@ function InputGroupAddon({
       data-slot='input-group-addon'
       data-align={align}
       className={cn(inputGroupAddonVariants({ align }), className)}
-      onClick={(e) => {
-        if ((e.target as HTMLElement).closest('button')) {
-          return;
-        }
+      onPointerDown={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('button')) return;
+        e.preventDefault();
         e.currentTarget.parentElement?.querySelector('input')?.focus();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.currentTarget.parentElement?.querySelector('input')?.focus();
-        }
       }}
       {...props}
     />

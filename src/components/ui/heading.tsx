@@ -2,9 +2,10 @@ import { InfoButton } from '@/components/ui/info-button';
 import type { InfobarContent } from '@/components/ui/infobar';
 
 interface HeadingProps {
+  // See fields below; optional values accept explicit undefined so callers can pass lookups directly.
   title: string;
   description: string;
-  infoContent?: InfobarContent;
+  infoContent?: InfobarContent | undefined;
 }
 
 export function Heading({ title, description, infoContent }: HeadingProps) {

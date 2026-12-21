@@ -131,6 +131,11 @@ function DataTableToolbarFilter<TData>({ column }: DataTableToolbarFilterProps<T
             />
           );
 
+        // Boolean columns are filtered through the filter builder; the toolbar
+        // intentionally renders no inline control for them.
+        case 'boolean':
+          return null;
+
         default:
           return null;
       }

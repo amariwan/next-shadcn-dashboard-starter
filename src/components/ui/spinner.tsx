@@ -2,7 +2,7 @@ import { Icons } from '@/components/icons';
 
 import { cn } from '@/lib/utils';
 
-function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
+function Spinner({ className, ...props }: React.ComponentProps<typeof Icons.spinner>) {
   return (
     <Icons.spinner
       role='status'

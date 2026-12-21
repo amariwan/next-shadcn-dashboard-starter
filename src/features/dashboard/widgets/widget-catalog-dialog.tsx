@@ -47,10 +47,7 @@ export function WidgetCatalogDialog({
             const isAdded = activeWidgetIds.includes(widget.id);
 
             return (
-              <Card
-                key={widget.id}
-                className='flex flex-col justify-between transition-colors'
-              >
+              <Card key={widget.id} className='flex flex-col justify-between transition-colors'>
                 <CardHeader className='p-4 pb-2'>
                   <div className='flex items-start justify-between gap-2'>
                     <CardTitle className='text-sm font-semibold'>{widget.title}</CardTitle>

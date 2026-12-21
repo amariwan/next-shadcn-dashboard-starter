@@ -36,14 +36,14 @@ function CreateWorkspaceDialog({ onCreated }: { onCreated: (id: string) => void 
   const mutation = useMutation({
     mutationFn: (name: string) => createOrganization(name),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
       setOpen(false);
       onCreated(data.organization.id);
     }
   });
 
   const form = useAppForm({
-    defaultValues: { name: '' } as CreateValues,
+    defaultValues: { name: '' },
     validators: { onSubmit: createSchema },
     onSubmit: async ({ value }) => {
       await mutation.mutateAsync(value.name.trim());
@@ -114,7 +114,12 @@ export function WorkspaceList() {
       </div>
       <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
         {organizations.map((org) => (
-          <Link key={org.id} href={`/dashboard/workspaces/${org.id}`}>
+          <Link
+            key={org.id}
+            href={`/dashboard/workspaces/${org.id}`}
+            aria-label={`Open ${org.name} workspace`}
+            className='block'
+          >
             <Card className='transition-colors hover:bg-accent/50'>
               <CardHeader className='flex flex-row items-center gap-3 space-y-0'>
                 <div className='bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-lg text-sm font-medium'>

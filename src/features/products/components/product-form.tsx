@@ -46,20 +46,24 @@ export default function ProductForm({
 
   const form = useAppForm({
     defaultValues: {
-      image: undefined,
+      image: new Array<File>(),
       name: initialData?.name ?? '',
       category: initialData?.category ?? '',
       price: initialData?.price,
       description: initialData?.description ?? ''
-    } as ProductFormValues,
+    },
     validators: {
       onSubmit: productSchema
     },
     onSubmit: ({ value }) => {
+      if (value.price === undefined) {
+        toast.error('Price is required');
+        return;
+      }
       const payload = {
         name: value.name,
         category: value.category,
-        price: value.price!,
+        price: value.price,
         description: value.description
       };
 

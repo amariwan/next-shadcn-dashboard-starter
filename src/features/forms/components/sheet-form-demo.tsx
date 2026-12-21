@@ -66,7 +66,7 @@ function SheetFormSection() {
       category: '',
       price: undefined,
       description: ''
-    } as SheetFormValues,
+    },
     onSubmit: ({ value }) => {
       toast.success('Product created successfully!', {
         description: `${value.name} has been added.`
@@ -180,7 +180,7 @@ function DialogFormSection() {
     defaultValues: {
       rating: 5,
       feedback: ''
-    } as DialogFormValues,
+    },
     onSubmit: ({ value }) => {
       toast.success('Feedback submitted!', {
         description: `Rating: ${value.rating}/10. Thank you!`

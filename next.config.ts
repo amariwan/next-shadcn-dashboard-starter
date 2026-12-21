@@ -6,7 +6,26 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 // Define the base Next.js configuration
 const baseConfig: NextConfig = {
-  output: process.env.BUILD_STANDALONE === 'true' ? 'standalone' : undefined,
+  ...(process.env.BUILD_STANDALONE === 'true' ? { output: 'standalone' as const } : {}),
+  // Development-only: browser suites address the dev server via 127.0.0.1.
+  // Without this, Next blocks its dev resources and the page never hydrates.
+  allowedDevOrigins: ['127.0.0.1'],
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()'
+          }
+        ]
+      }
+    ];
+  },
   images: {
     remotePatterns: [
       {
@@ -27,8 +46,10 @@ let configWithPlugins = baseConfig;
 // Conditionally enable Sentry configuration
 if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {
   configWithPlugins = withSentryConfig(configWithPlugins, {
-    org: process.env.NEXT_PUBLIC_SENTRY_ORG,
-    project: process.env.NEXT_PUBLIC_SENTRY_PROJECT,
+    ...(process.env.NEXT_PUBLIC_SENTRY_ORG ? { org: process.env.NEXT_PUBLIC_SENTRY_ORG } : {}),
+    ...(process.env.NEXT_PUBLIC_SENTRY_PROJECT
+      ? { project: process.env.NEXT_PUBLIC_SENTRY_PROJECT }
+      : {}),
     // Only print logs for uploading source maps in CI
     silent: !process.env.CI,
 

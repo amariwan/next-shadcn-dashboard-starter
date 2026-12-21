@@ -6,20 +6,13 @@ export const metadata = {
   title: 'Dashboard: Basic Form'
 };
 
-export default async function Page({
-  params
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'forms' });
 
   return (
-    <PageContainer
-      pageTitle={t('basicForm')}
-      pageDescription={t('description')}
-    >
+    <PageContainer pageTitle={t('basicForm')} pageDescription={t('description')}>
       <DemoForm />
     </PageContainer>
   );

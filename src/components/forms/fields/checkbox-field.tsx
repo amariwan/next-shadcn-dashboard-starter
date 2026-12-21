@@ -28,7 +28,7 @@ export function CheckboxField({ label, description }: CheckboxFieldProps) {
         <Checkbox
           checked={value}
           onCheckedChange={(checked) => {
-            field.handleChange(checked as boolean);
+            field.handleChange(checked);
             field.handleBlur();
           }}
           aria-invalid={isTouched && !isValid}

@@ -2,18 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { z } from 'zod';
+
+const verificationResultSchema = z.object({
+  alreadyVerified: z.boolean().optional(),
+  success: z.boolean().optional(),
+  error: z.string().optional()
+});
 
 interface VerifyEmailContentProps {
-  token?: string;
+  token?: string | undefined;
 }
 
 export default function VerifyEmailContent({ token }: VerifyEmailContentProps) {
@@ -22,13 +23,23 @@ export default function VerifyEmailContent({ token }: VerifyEmailContentProps) {
   );
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) return undefined;
 
     let ignore = false;
-    fetch(`/api/auth/verify-email?token=${encodeURIComponent(token)}`)
-      .then((res) => res.json())
-      .then((data) => {
+    async function verify() {
+      try {
+        const response = await fetch(
+          `/api/auth/verify-email?token=${encodeURIComponent(token ?? '')}`
+        );
+        const raw: unknown = await response.json();
+        const parsed = verificationResultSchema.safeParse(raw);
         if (ignore) return;
+        if (!parsed.success) {
+          setStatus('error');
+          toast.error('Verification failed');
+          return;
+        }
+        const data = parsed.data;
         if (data.alreadyVerified) {
           setStatus('success');
           toast.success('Email already verified');
@@ -39,12 +50,13 @@ export default function VerifyEmailContent({ token }: VerifyEmailContentProps) {
           setStatus('error');
           toast.error(data.error ?? 'Verification failed');
         }
-      })
-      .catch(() => {
+      } catch {
         if (ignore) return;
         setStatus('error');
         toast.error('Something went wrong');
-      });
+      }
+    }
+    void verify();
 
     return () => {
       ignore = true;
@@ -75,9 +87,7 @@ export default function VerifyEmailContent({ token }: VerifyEmailContentProps) {
         <Card className='w-full max-w-md'>
           <CardHeader>
             <CardTitle>Email verified</CardTitle>
-            <CardDescription>
-              Your email address has been verified successfully.
-            </CardDescription>
+            <CardDescription>Your email address has been verified successfully.</CardDescription>
           </CardHeader>
           <CardContent className='flex justify-end'>
             <Button asChild>
@@ -94,9 +104,7 @@ export default function VerifyEmailContent({ token }: VerifyEmailContentProps) {
       <Card className='w-full max-w-md'>
         <CardHeader>
           <CardTitle>Invalid link</CardTitle>
-          <CardDescription>
-            This verification link is invalid or has expired.
-          </CardDescription>
+          <CardDescription>This verification link is invalid or has expired.</CardDescription>
         </CardHeader>
         <CardContent className='flex justify-end'>
           <Button asChild variant='outline'>

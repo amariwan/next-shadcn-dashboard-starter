@@ -7,6 +7,14 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
+/visual-candidates/
+/prisma/e2e*.db*
+
+/prisma/test.db
+/lighthouse-report/
+/.lighthouseci/
 
 # next.js
 /.next/

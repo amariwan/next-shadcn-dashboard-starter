@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { NextRequest } from 'next/server';
 import { GET as getOrgs, POST as postOrgs } from './route';
-import {
-  GET as getOrg,
-  PATCH as patchOrg,
-  DELETE as deleteOrg
-} from './[id]/route';
+import { GET as getOrg, PATCH as patchOrg, DELETE as deleteOrg } from './[id]/route';
 import {
   GET as getMembers,
   PATCH as patchMember,
@@ -88,18 +84,24 @@ describe('Organization API Routes Security (Unauthenticated Enforcement)', () =>
   });
 
   it('POST /api/organizations/[id]/invitations returns 401', async () => {
-    const req = new NextRequest('http://localhost:3000/api/organizations/dummy-org-id/invitations', {
-      method: 'POST',
-      body: JSON.stringify({ email: 'invite@example.com', role: 'member' })
-    });
+    const req = new NextRequest(
+      'http://localhost:3000/api/organizations/dummy-org-id/invitations',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email: 'invite@example.com', role: 'member' })
+      }
+    );
     const res = await postInvitation(req, dummyParams);
     expect(res.status).toBe(401);
   });
 
   it('DELETE /api/organizations/[id]/invitations returns 401', async () => {
-    const req = new NextRequest('http://localhost:3000/api/organizations/dummy-org-id/invitations?invitationId=123', {
-      method: 'DELETE'
-    });
+    const req = new NextRequest(
+      'http://localhost:3000/api/organizations/dummy-org-id/invitations?invitationId=123',
+      {
+        method: 'DELETE'
+      }
+    );
     const res = await deleteInvitation(req, dummyParams);
     expect(res.status).toBe(401);
   });

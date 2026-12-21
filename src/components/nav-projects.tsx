@@ -17,7 +17,7 @@ import {
   SidebarMenuItem,
   useSidebar
 } from '@/components/ui/sidebar';
-import { Icon } from '@/components/icons';
+import type { Icon } from '@/components/icons';
 
 export function NavProjects({
   projects

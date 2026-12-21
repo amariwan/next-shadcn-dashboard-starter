@@ -96,7 +96,7 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => signOut({ redirectTo: '/' })}>
+            <DropdownMenuItem onClick={() => void signOut({ redirectTo: '/' })}>
               <Icons.logout className='mr-2 h-4 w-4' />
               {t('logout')}
             </DropdownMenuItem>

@@ -11,7 +11,7 @@ import {
   CardFooter
 } from '@/components/ui/card';
 import {
-  ChartConfig,
+  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent
@@ -57,10 +57,7 @@ export function PieChartCard({
     return config;
   }, [data]);
 
-  const total = React.useMemo(
-    () => data.reduce((acc, curr) => acc + curr.value, 0),
-    [data]
-  );
+  const total = React.useMemo(() => data.reduce((acc, curr) => acc + curr.value, 0), [data]);
 
   return (
     <Card className={className}>
@@ -78,19 +75,10 @@ export function PieChartCard({
         </div>
       </CardHeader>
       <CardContent className='flex-1 pb-0'>
-        <ChartContainer
-          config={chartConfig}
-          className='mx-auto aspect-square max-h-[220px]'
-        >
+        <ChartContainer config={chartConfig} className='mx-auto aspect-square max-h-[220px]'>
           <PieChart>
             <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
-            <Pie
-              data={data}
-              dataKey='value'
-              nameKey='name'
-              innerRadius={50}
-              strokeWidth={5}
-            >
+            <Pie data={data} dataKey='value' nameKey='name' innerRadius={50} strokeWidth={5}>
               {data.map((entry) => (
                 <Cell key={entry.name} fill={entry.color} />
               ))}
@@ -103,7 +91,10 @@ export function PieChartCard({
           {data.map((entry) => {
             const percentage = Math.round((entry.value / total) * 100);
             return (
-              <div key={entry.name} className='flex items-center justify-between text-muted-foreground'>
+              <div
+                key={entry.name}
+                className='flex items-center justify-between text-muted-foreground'
+              >
                 <div className='flex items-center gap-1.5'>
                   <span className='size-2.5 rounded-xs' style={{ backgroundColor: entry.color }} />
                   <span className='truncate'>{entry.name}</span>

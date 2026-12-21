@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import SignInViewPage from '@/features/auth/components/sign-in-view';
 import { setRequestLocale } from 'next-intl/server';
 
@@ -7,11 +7,7 @@ export const metadata: Metadata = {
   description: 'Sign In page for authentication.'
 };
 
-export default async function Page({
-  params
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   return <SignInViewPage />;
