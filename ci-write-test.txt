@@ -139,4 +139,8 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Dependency audit
-        run
+        run: bun audit
+
+      - name: Dependency review
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
