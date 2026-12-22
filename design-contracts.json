@@ -1,5 +1,4 @@
 {
-  "$schema": "https://axvora.dev/schema/design-contracts.json",
   "version": 1,
   "themes": {
     "directory": "src/styles/themes",

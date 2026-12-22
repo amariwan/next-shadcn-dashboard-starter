@@ -8,7 +8,7 @@ import { applyTransaction } from './files';
 const roots: string[] = [];
 
 function tempProject(): string {
-  const root = mkdtempSync(path.join(tmpdir(), 'axvora-files-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'starter-files-'));
   roots.push(root);
   return root;
 }

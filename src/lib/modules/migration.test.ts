@@ -9,7 +9,7 @@ import type { AppliedMigration, ModuleMigration } from './types';
 const roots: string[] = [];
 
 function tempProject(): string {
-  const root = mkdtempSync(path.join(tmpdir(), 'axvora-migrations-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'starter-migrations-'));
   roots.push(root);
   writeFileSync(
     path.join(root, 'package.json'),

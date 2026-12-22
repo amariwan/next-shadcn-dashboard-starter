@@ -125,8 +125,10 @@
   "products": {
     "title": "Productos",
     "description": "Gestiona productos e inventario del catálogo.",
+    "image": "Imagen",
     "addProduct": "Añadir producto",
     "name": "Nombre",
+    "searchPlaceholder": "Buscar productos...",
     "category": "Categoría",
     "price": "Precio",
     "descriptionLabel": "Descripción",
@@ -143,10 +145,12 @@
     "description": "Gestiona cuentas de usuario y permisos del sistema.",
     "name": "Nombre",
     "email": "Correo electrónico",
+    "phone": "Teléfono",
     "role": "Rol",
     "createdAt": "Creado el",
     "status": "Estado",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "searchPlaceholder": "Buscar usuarios..."
   },
   "workspaces": {
     "title": "Espacios de trabajo",

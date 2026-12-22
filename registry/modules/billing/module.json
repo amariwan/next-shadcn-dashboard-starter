@@ -1,5 +1,4 @@
 {
-  "$schema": "https://axvora.dev/schema/module-manifest.json",
   "id": "billing",
   "version": "1.0.0",
   "kind": "integration",
@@ -41,5 +40,5 @@
   "extensionPoints": [],
   "tests": ["checkout button is hidden without billing.manage"],
   "tags": ["saas", "payments"],
-  "source": { "type": "registry", "registry": "axvora" }
+  "source": { "type": "registry", "registry": "starter" }
 }

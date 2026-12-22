@@ -1,0 +1,8 @@
+{
+  "name": "analytics",
+  "title": "Analytics application",
+  "description": "Authenticated dashboards, metrics and notifications for reporting products.",
+  "modules": ["dashboard", "auth", "notifications"],
+  "appConfig": { "extensions": {} },
+  "profiles": ["analytics"]
+}

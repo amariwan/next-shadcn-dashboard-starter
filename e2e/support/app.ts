@@ -13,7 +13,8 @@ export const API = {
   organizations: '/api/organizations',
   auditLogs: '/api/audit-logs',
   dashboardMetrics: '/api/dashboard/metrics',
-  users: '/api/users'
+  users: '/api/users',
+  products: '/api/products'
 } as const;
 
 export const USERS_SEARCH_PLACEHOLDER = 'Search users...';

@@ -39,12 +39,12 @@ export async function requireOrgRole(organizationId: string, minimumRole: OrgRol
   const session = await requireAuth();
   const prisma = getOrgPrisma();
 
-  const membership = await prisma.organizationMembership.findUnique({
-    where: {
-      userId_organizationId: { userId: session.user.id, organizationId }
-    },
-    include: { organization: true }
-  });
+  const membership = await prisma.orm.OrganizationMembership.where({
+    userId: session.user.id,
+    organizationId
+  })
+    .include('organization')
+    .first();
 
   if (!membership) {
     redirect('/dashboard/workspaces');
@@ -66,12 +66,12 @@ export async function requireOrgPermission(organizationId: string, permission: O
   const session = await requireAuth();
   const prisma = getOrgPrisma();
 
-  const membership = await prisma.organizationMembership.findUnique({
-    where: {
-      userId_organizationId: { userId: session.user.id, organizationId }
-    },
-    include: { organization: true }
-  });
+  const membership = await prisma.orm.OrganizationMembership.where({
+    userId: session.user.id,
+    organizationId
+  })
+    .include('organization')
+    .first();
 
   if (!membership) {
     redirect('/dashboard/workspaces');
@@ -91,15 +91,17 @@ export async function requireOrgPermission(organizationId: string, permission: O
 export async function createPersonalOrganization(userId: string, displayName: string | null) {
   const prisma = getOrgPrisma();
   const base = (displayName?.split(' ')[0] || 'Personal').slice(0, 40);
-  const organization = await prisma.organization.create({
-    data: {
+  return prisma.transaction(async (tx) => {
+    const organization = await tx.orm.Organization.create({
       name: `${base}'s Workspace`,
       slug: slugify(`${base}-workspace`),
-      createdById: userId,
-      memberships: {
-        create: { userId, role: 'owner' }
-      }
-    }
+      createdById: userId
+    });
+    await tx.orm.OrganizationMembership.create({
+      userId,
+      organizationId: organization.id,
+      role: 'owner'
+    });
+    return organization;
   });
-  return organization;
 }

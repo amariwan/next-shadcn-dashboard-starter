@@ -8,6 +8,7 @@
 
 import { randomBytes } from 'crypto';
 import { getOrgPrisma, type OrgRole } from '@/lib/auth/organization';
+import { transaction } from '@/lib/prisma';
 import {
   hasOrgPermission,
   canAssignRole,
@@ -16,59 +17,47 @@ import {
   isOrgRole
 } from '@/lib/auth/rbac';
 import { logAuditAction, logSecurityEvent } from './audit-service';
-import type {
-  Organization,
-  OrganizationMembership,
-  OrganizationInvitation,
-  User
-} from '@prisma/client';
-
-export interface OrganizationWithMemberships extends Organization {
-  _count: { memberships: number };
-}
-
-export interface MembershipWithUser extends OrganizationMembership {
-  user: Pick<User, 'id' | 'name' | 'email' | 'image'>;
-}
-
-export interface InvitationWithInviter extends OrganizationInvitation {
-  invitedBy: Pick<User, 'id' | 'name' | 'email'>;
-}
 
 /** List all organizations a user belongs to. */
 export async function listOrganizations(userId: string) {
   const prisma = getOrgPrisma();
-  const memberships = await prisma.organizationMembership.findMany({
-    where: { userId },
-    include: {
-      organization: { include: { _count: { select: { memberships: true } } } }
-    },
-    orderBy: { createdAt: 'asc' }
-  });
+  const memberships = await prisma.orm.OrganizationMembership.where({ userId })
+    .include('organization', (organization) =>
+      organization.include('memberships', (memberships) => memberships.count())
+    )
+    .orderBy((membership) => membership.createdAt.asc())
+    .all();
 
-  return memberships.map((m) => ({
-    id: m.organization.id,
-    name: m.organization.name,
-    slug: m.organization.slug,
-    image: m.organization.image,
-    role: isOrgRole(m.role) ? m.role : 'member',
-    memberCount: m.organization['_count'].memberships,
-    joinedAt: m.createdAt.toISOString()
-  }));
+  return memberships.flatMap((m) => {
+    const organization = m.organization;
+    if (!organization) return [];
+    return [
+      {
+        id: organization.id,
+        name: organization.name,
+        slug: organization.slug,
+        image: organization.image,
+        role: isOrgRole(m.role) ? m.role : 'member',
+        memberCount: organization.memberships,
+        joinedAt: m.createdAt.toISOString()
+      }
+    ];
+  });
 }
 
 /** Create an organization and make the user owner (atomic with audit log). */
 export async function createOrganization({ userId, name }: { userId: string; name: string }) {
-  const prisma = getOrgPrisma();
+  return transaction(async (tx) => {
+    const org = await tx.orm.Organization.create({
+      name,
+      slug: slugify(name),
+      createdById: userId
+    });
 
-  return prisma.$transaction(async (tx) => {
-    const org = await tx.organization.create({
-      data: {
-        name,
-        slug: slugify(name),
-        createdById: userId,
-        memberships: { create: { userId, role: 'owner' } }
-      }
+    await tx.orm.OrganizationMembership.create({
+      userId,
+      organizationId: org.id,
+      role: 'owner'
     });
 
     await logAuditAction(
@@ -90,10 +79,9 @@ export async function createOrganization({ userId, name }: { userId: string; nam
 /** Get a single organization with membership count. */
 export async function getOrganizationById(id: string) {
   const prisma = getOrgPrisma();
-  return prisma.organization.findUnique({
-    where: { id },
-    include: { _count: { select: { memberships: true } } }
-  });
+  return prisma.orm.Organization.where({ id })
+    .include('memberships', (memberships) => memberships.count())
+    .first();
 }
 
 /** Rename an organization (atomic with audit log). */
@@ -109,10 +97,12 @@ export async function renameOrganizationById({
   const prisma = getOrgPrisma();
 
   // Authorize before entering transaction to avoid SQLite lock contention
-  const membership = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId: actorId, organizationId: id } },
-    include: { organization: true }
-  });
+  const membership = await prisma.orm.OrganizationMembership.where({
+    userId: actorId,
+    organizationId: id
+  })
+    .include('organization')
+    .first();
 
   if (!membership || !hasOrgPermission(membership.role, 'organization.update')) {
     await logSecurityEvent({
@@ -125,9 +115,10 @@ export async function renameOrganizationById({
     throw new Error('Forbidden');
   }
 
-  return prisma.$transaction(async (tx) => {
+  return transaction(async (tx) => {
     const previousName = membership.organization.name;
-    const updated = await tx.organization.update({ where: { id }, data: { name } });
+    const updated = await tx.orm.Organization.where({ id }).updateFirst({ name });
+    if (!updated) throw new Error('Organization not found');
 
     await logAuditAction(
       {
@@ -149,10 +140,12 @@ export async function renameOrganizationById({
 export async function deleteOrganizationById({ id, actorId }: { id: string; actorId: string }) {
   const prisma = getOrgPrisma();
 
-  const membership = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId: actorId, organizationId: id } },
-    include: { organization: true }
-  });
+  const membership = await prisma.orm.OrganizationMembership.where({
+    userId: actorId,
+    organizationId: id
+  })
+    .include('organization')
+    .first();
 
   if (!membership || !hasOrgPermission(membership.role, 'organization.delete')) {
     await logSecurityEvent({
@@ -165,7 +158,7 @@ export async function deleteOrganizationById({ id, actorId }: { id: string; acto
     throw new Error('Forbidden');
   }
 
-  return prisma.$transaction(async (tx) => {
+  return transaction(async (tx) => {
     await logAuditAction(
       {
         userId: actorId,
@@ -178,21 +171,22 @@ export async function deleteOrganizationById({ id, actorId }: { id: string; acto
       tx
     );
 
-    return tx.organization.delete({ where: { id } });
+    const deleted = await tx.orm.Organization.where({ id }).deleteFirst();
+    if (!deleted) throw new Error('Organization not found');
+    return deleted;
   });
 }
 
 /** List members of an organization. */
 export async function listMembers(organizationId: string) {
   const prisma = getOrgPrisma();
-  return prisma.organizationMembership.findMany({
-    where: { organizationId },
-    include: {
-      user: { select: { id: true, name: true, email: true, image: true } }
-    },
-    orderBy: { createdAt: 'asc' }
-  });
+  return prisma.orm.OrganizationMembership.where({ organizationId })
+    .include('user', (user) => user.select('id', 'name', 'email', 'image'))
+    .orderBy((membership) => membership.createdAt.asc())
+    .all();
 }
+
+export type MembershipWithUser = Awaited<ReturnType<typeof listMembers>>[number];
 
 /** Update a member's role (atomic transaction with privilege escalation & last owner protection). */
 export async function updateMemberRoleById({
@@ -208,9 +202,10 @@ export async function updateMemberRoleById({
 }) {
   const prisma = getOrgPrisma();
 
-  const actor = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId: actorId, organizationId } }
-  });
+  const actor = await prisma.orm.OrganizationMembership.where({
+    userId: actorId,
+    organizationId
+  }).first();
 
   if (!actor || !hasOrgPermission(actor.role, 'roles.manage')) {
     await logSecurityEvent({
@@ -223,9 +218,10 @@ export async function updateMemberRoleById({
     throw new Error('Forbidden');
   }
 
-  const target = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId: targetUserId, organizationId } }
-  });
+  const target = await prisma.orm.OrganizationMembership.where({
+    userId: targetUserId,
+    organizationId
+  }).first();
   if (!target) throw new Error('Member not found');
 
   // Privilege escalation check
@@ -240,22 +236,23 @@ export async function updateMemberRoleById({
     throw new Error('Forbidden: Cannot perform this role change');
   }
 
-  return prisma.$transaction(async (tx) => {
+  return transaction(async (tx) => {
     // Last owner protection re-checked inside transaction
     if (target.role === 'owner' && role !== 'owner') {
-      const owners = await tx.organizationMembership.count({
-        where: { organizationId, role: 'owner' }
-      });
+      const { count: owners } = await tx.orm.OrganizationMembership.where({
+        organizationId,
+        role: 'owner'
+      }).aggregate((aggregate) => ({ count: aggregate.count() }));
       if (owners <= 1) {
         throw new Error('Organization must keep at least one owner');
       }
     }
 
     const previousRole = target.role;
-    const updated = await tx.organizationMembership.update({
-      where: { id: target.id },
-      data: { role }
-    });
+    const updated = await tx.orm.OrganizationMembership.where({
+      id: target.id
+    }).updateFirst({ role });
+    if (!updated) throw new Error('Member not found');
 
     await logAuditAction(
       {
@@ -286,9 +283,10 @@ export async function removeMemberById({
   const prisma = getOrgPrisma();
   const isSelf = targetUserId === actorId;
 
-  const actor = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId: actorId, organizationId } }
-  });
+  const actor = await prisma.orm.OrganizationMembership.where({
+    userId: actorId,
+    organizationId
+  }).first();
   if (!actor) {
     throw new Error('Forbidden');
   }
@@ -304,9 +302,10 @@ export async function removeMemberById({
     throw new Error('Forbidden');
   }
 
-  const target = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId: targetUserId, organizationId } }
-  });
+  const target = await prisma.orm.OrganizationMembership.where({
+    userId: targetUserId,
+    organizationId
+  }).first();
   if (!target) throw new Error('Member not found');
 
   if (!canRemoveMember(actor.role, target.role, isSelf)) {
@@ -320,12 +319,13 @@ export async function removeMemberById({
     throw new Error('Forbidden: Cannot remove an owner');
   }
 
-  return prisma.$transaction(async (tx) => {
+  return transaction(async (tx) => {
     // Last owner protection re-checked inside transaction
     if (target.role === 'owner') {
-      const owners = await tx.organizationMembership.count({
-        where: { organizationId, role: 'owner' }
-      });
+      const { count: owners } = await tx.orm.OrganizationMembership.where({
+        organizationId,
+        role: 'owner'
+      }).aggregate((aggregate) => ({ count: aggregate.count() }));
       if (owners <= 1) {
         throw new Error('Organization must keep at least one owner');
       }
@@ -343,7 +343,7 @@ export async function removeMemberById({
       tx
     );
 
-    await tx.organizationMembership.delete({ where: { id: target.id } });
+    await tx.orm.OrganizationMembership.where({ id: target.id }).deleteFirst();
     return target;
   });
 }
@@ -352,9 +352,10 @@ export async function removeMemberById({
 export async function listInvitations(organizationId: string, actorId?: string) {
   const prisma = getOrgPrisma();
   if (actorId) {
-    const actor = await prisma.organizationMembership.findUnique({
-      where: { userId_organizationId: { userId: actorId, organizationId } }
-    });
+    const actor = await prisma.orm.OrganizationMembership.where({
+      userId: actorId,
+      organizationId
+    }).first();
     if (!actor || !hasOrgPermission(actor.role, 'invitations.read')) {
       await logSecurityEvent({
         userId: actorId,
@@ -366,12 +367,13 @@ export async function listInvitations(organizationId: string, actorId?: string) 
       throw new Error('Forbidden');
     }
   }
-  return prisma.organizationInvitation.findMany({
-    where: { organizationId, acceptedAt: null },
-    include: { invitedBy: { select: { id: true, name: true, email: true } } },
-    orderBy: { createdAt: 'desc' }
-  });
+  return prisma.orm.OrganizationInvitation.where({ organizationId, acceptedAt: null })
+    .include('invitedBy', (invitedBy) => invitedBy.select('id', 'name', 'email'))
+    .orderBy((invitation) => invitation.createdAt.desc())
+    .all();
 }
+
+export type InvitationWithInviter = Awaited<ReturnType<typeof listInvitations>>[number];
 
 /** Create an invitation (atomic with audit log and privilege escalation check). */
 export async function createInvitation({
@@ -387,9 +389,10 @@ export async function createInvitation({
 }) {
   const prisma = getOrgPrisma();
 
-  const actor = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId: invitedById, organizationId } }
-  });
+  const actor = await prisma.orm.OrganizationMembership.where({
+    userId: invitedById,
+    organizationId
+  }).first();
   if (!actor || !hasOrgPermission(actor.role, 'invitations.manage')) {
     await logSecurityEvent({
       userId: invitedById,
@@ -411,17 +414,15 @@ export async function createInvitation({
     throw new Error('Forbidden: Only owners can invite another owner');
   }
 
-  return prisma.$transaction(async (tx) => {
+  return transaction(async (tx) => {
     const token = randomBytes(32).toString('hex');
-    const invite = await tx.organizationInvitation.create({
-      data: {
-        email: email.toLowerCase(),
-        role,
-        token: token,
-        organizationId,
-        invitedById,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-      }
+    const invite = await tx.orm.OrganizationInvitation.create({
+      email: email.toLowerCase(),
+      role,
+      token: token,
+      organizationId,
+      invitedById,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
     });
 
     await logAuditAction(
@@ -452,9 +453,10 @@ export async function revokeInvitationById({
 }) {
   const prisma = getOrgPrisma();
 
-  const actor = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId: actorId, organizationId } }
-  });
+  const actor = await prisma.orm.OrganizationMembership.where({
+    userId: actorId,
+    organizationId
+  }).first();
   if (!actor || !hasOrgPermission(actor.role, 'invitations.manage')) {
     await logSecurityEvent({
       userId: actorId,
@@ -466,12 +468,13 @@ export async function revokeInvitationById({
     throw new Error('Forbidden');
   }
 
-  const invitation = await prisma.organizationInvitation.findFirst({
-    where: { id: invitationId, organizationId }
-  });
+  const invitation = await prisma.orm.OrganizationInvitation.where({
+    id: invitationId,
+    organizationId
+  }).first();
   if (!invitation) throw new Error('Invitation not found');
 
-  return prisma.$transaction(async (tx) => {
+  return transaction(async (tx) => {
     await logAuditAction(
       {
         userId: actorId,
@@ -484,7 +487,7 @@ export async function revokeInvitationById({
       tx
     );
 
-    return tx.organizationInvitation.delete({ where: { id: invitation.id } });
+    return tx.orm.OrganizationInvitation.where({ id: invitation.id }).deleteFirst();
   });
 }
 
@@ -496,51 +499,40 @@ export async function acceptInvitationByToken({
   token: string;
   userId: string;
 }) {
-  const prisma = getOrgPrisma();
-
-  return prisma.$transaction(async (tx) => {
-    const invitation = await tx.organizationInvitation.findUnique({
-      where: { token },
-      include: { organization: true }
-    });
+  return transaction(async (tx) => {
+    const invitation = await tx.orm.OrganizationInvitation.where({ token })
+      .include('organization')
+      .first();
     if (!invitation || invitation.acceptedAt || invitation.expiresAt.getTime() < Date.now()) {
       throw new Error('Invitation is invalid or expired');
     }
 
-    const user = await tx.user.findUnique({ where: { id: userId } });
+    const user = await tx.orm.User.first({ id: userId });
     if (!user) throw new Error('User not found');
 
     if (invitation.email.toLowerCase() !== user.email.toLowerCase()) {
       throw new Error('Invitation was sent to a different email address');
     }
 
-    const existing = await tx.organizationMembership.findUnique({
-      where: {
-        userId_organizationId: {
-          userId,
-          organizationId: invitation.organizationId
-        }
-      }
-    });
+    const existing = await tx.orm.OrganizationMembership.where({
+      userId,
+      organizationId: invitation.organizationId
+    }).first();
     if (existing) {
-      await tx.organizationInvitation.update({
-        where: { id: invitation.id },
-        data: { acceptedAt: new Date() }
+      await tx.orm.OrganizationInvitation.where({ id: invitation.id }).updateFirst({
+        acceptedAt: new Date()
       });
       return invitation.organizationId;
     }
 
-    await tx.organizationMembership.create({
-      data: {
-        userId,
-        organizationId: invitation.organizationId,
-        role: invitation.role
-      }
+    await tx.orm.OrganizationMembership.create({
+      userId,
+      organizationId: invitation.organizationId,
+      role: invitation.role
     });
 
-    await tx.organizationInvitation.update({
-      where: { id: invitation.id },
-      data: { acceptedAt: new Date() }
+    await tx.orm.OrganizationInvitation.where({ id: invitation.id }).updateFirst({
+      acceptedAt: new Date()
     });
 
     await logAuditAction(

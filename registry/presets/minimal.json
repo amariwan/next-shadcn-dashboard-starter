@@ -3,5 +3,12 @@
   "title": "Minimal public app",
   "description": "Dashboard only, no authentication or backend.",
   "modules": ["dashboard"],
-  "appConfig": { "extensions": {} }
+  "appConfig": {
+    "extensions": {
+      "dashboard.routes": [
+        { "id": "shell", "value": { "requiresAuth": false } },
+        { "id": "overview", "value": { "requiresAuth": false } }
+      ]
+    }
+  }
 }

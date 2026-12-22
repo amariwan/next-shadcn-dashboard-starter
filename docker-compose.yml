@@ -4,8 +4,9 @@
 # Start: docker compose up -d
 # Stop:  docker compose down
 #
-# The app uses Prisma with SQLite by default. Point DATABASE_URL at the
-# Postgres service and run `bunx prisma migrate deploy` to switch.
+# The app uses Prisma 8 with SQLite (@prisma/orm-sqlite) by default. The
+# Postgres service below is for teams that bring their own database layer;
+# the SQLite app ignores it.
 
 services:
   app:

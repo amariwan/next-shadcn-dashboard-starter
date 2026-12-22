@@ -29,6 +29,8 @@ import {
   loadRegistry,
   registryModules,
   registryPresets,
+  registryProfiles,
+  presetForProfile,
   type RegistryLoad
 } from './registry';
 
@@ -180,14 +182,32 @@ export async function run(argv: string[], cwd = process.cwd()): Promise<RunResul
         const target = rest[0];
         if (!target) {
           return {
-            envelope: makeEnvelope('create', dryRun, false, [envelopeError('USAGE', 'Usage: axvora create <directory> [--preset minimal] [--module a,b] [--no-install]')], []),
+            envelope: makeEnvelope('create', dryRun, false, [envelopeError('USAGE', 'Usage: starter create <directory> [--preset <name> | --profile <name>] [--module a,b] [--no-install]')], []),
             exitCode: EXIT.usage
           };
         }
-        const preset = flagString(flags, 'preset') ?? 'preset-minimal';
+        const profile = flagString(flags, 'profile');
+        const presetFlag = flagString(flags, 'preset');
+        if (profile && presetFlag) {
+          return {
+            envelope: makeEnvelope('create', dryRun, false, [envelopeError('USAGE', 'Use either --profile or --preset, not both')], []),
+            exitCode: EXIT.usage
+          };
+        }
+        const effectiveRegistryRoot = registryRoot ?? findRegistryRoot(FOUNDATION_ROOT);
+        let preset = presetFlag ?? 'preset-minimal';
+        if (profile) {
+          try {
+            preset = presetForProfile(loadRegistry(effectiveRegistryRoot), profile);
+          } catch (error) {
+            return {
+              envelope: makeEnvelope('create', dryRun, false, [envelopeError('USAGE', error instanceof Error ? error.message : String(error))], []),
+              exitCode: EXIT.usage
+            };
+          }
+        }
         const modules = flagList(flags, 'module');
         const projectName = flagString(flags, 'name');
-        const effectiveRegistryRoot = registryRoot ?? findRegistryRoot(FOUNDATION_ROOT);
         const result = createProject(path.resolve(root, target), {
           preset,
           modules,
@@ -233,7 +253,7 @@ export async function run(argv: string[], cwd = process.cwd()): Promise<RunResul
       case 'add': {
         const project = loadProject(root, registryRoot);
         if (rest.length === 0) {
-          return { envelope: makeEnvelope('add', dryRun, false, [envelopeError('USAGE', 'Usage: axvora add <module...>')], []), exitCode: EXIT.usage };
+          return { envelope: makeEnvelope('add', dryRun, false, [envelopeError('USAGE', 'Usage: starter add <module...>')], []), exitCode: EXIT.usage };
         }
         const result = installModules(project, rest, projectOptions);
         if (result.ok && !dryRun) regenerate(project, projectOptions);
@@ -246,7 +266,7 @@ export async function run(argv: string[], cwd = process.cwd()): Promise<RunResul
       case 'rm': {
         const project = loadProject(root, registryRoot);
         if (rest.length === 0) {
-          return { envelope: makeEnvelope('remove', dryRun, false, [envelopeError('USAGE', 'Usage: axvora remove <module...>')], []), exitCode: EXIT.usage };
+          return { envelope: makeEnvelope('remove', dryRun, false, [envelopeError('USAGE', 'Usage: starter remove <module...>')], []), exitCode: EXIT.usage };
         }
         const result = removeModules(project, rest, projectOptions);
         if (result.ok && !dryRun) regenerate(project, projectOptions);
@@ -284,7 +304,7 @@ export async function run(argv: string[], cwd = process.cwd()): Promise<RunResul
           const specPath = rest[1];
           if (!specPath) {
             return {
-              envelope: makeEnvelope('generate client', dryRun, false, [envelopeError('USAGE', 'Usage: axvora generate client <openapi.json> [--out path]')], []),
+              envelope: makeEnvelope('generate client', dryRun, false, [envelopeError('USAGE', 'Usage: starter generate client <openapi.json> [--out path]')], []),
               exitCode: EXIT.usage
             };
           }
@@ -311,7 +331,7 @@ export async function run(argv: string[], cwd = process.cwd()): Promise<RunResul
         if (rest[0] === 'module') {
           const id = rest[1];
           if (!id) {
-            return { envelope: makeEnvelope('generate module', dryRun, false, [envelopeError('USAGE', 'Usage: axvora generate module <id> [--title T] [--route /path] [--capability c] [--requires a,b]')], []), exitCode: EXIT.usage };
+            return { envelope: makeEnvelope('generate module', dryRun, false, [envelopeError('USAGE', 'Usage: starter generate module <id> [--title T] [--route /path] [--capability c] [--requires a,b]')], []), exitCode: EXIT.usage };
           }
           const registry = loadRegistry(findRegistryRoot(root, registryRoot));
           const route = flagString(flags, 'route');
@@ -343,8 +363,9 @@ export async function run(argv: string[], cwd = process.cwd()): Promise<RunResul
           .filter((name) => !installedIds.has(name))
           .map((name) => ({ id: name }));
         const presets = registryPresets(project.registry).map((item) => item.name);
+        const profiles = registryProfiles(project.registry);
         return {
-          envelope: makeEnvelope('list', dryRun, true, [], [], { installed, available, presets }),
+          envelope: makeEnvelope('list', dryRun, true, [], [], { installed, available, presets, profiles }),
           exitCode: EXIT.ok
         };
       }
@@ -410,10 +431,10 @@ export async function run(argv: string[], cwd = process.cwd()): Promise<RunResul
         if (sub === 'info') {
           const name = rest[1];
           if (!name) {
-            return { envelope: makeEnvelope('registry info', dryRun, false, [envelopeError('USAGE', 'Usage: axvora registry info <name>')], []), exitCode: EXIT.usage };
+            return { envelope: makeEnvelope('registry info', dryRun, false, [envelopeError('USAGE', 'Usage: starter registry info <name>')], []), exitCode: EXIT.usage };
           }
           const item = findItem(registry, name);
-          const manifest = item.meta?.axvora?.kind === 'module' ? loadModuleManifest(registry, item) : null;
+          const manifest = item.meta?.starter?.kind === 'module' ? loadModuleManifest(registry, item) : null;
           return { envelope: makeEnvelope('registry info', dryRun, true, [], [], { item, manifest }), exitCode: EXIT.ok };
         }
         return { envelope: makeEnvelope('registry', dryRun, false, [envelopeError('USAGE', `Unknown registry subcommand: ${sub}`)], []), exitCode: EXIT.usage };
@@ -462,9 +483,9 @@ function renderTextGraph(graph: { nodes: string[]; edges: Array<{ from: string; 
   return lines.join('\n');
 }
 
-const HELP = `AXVORA CLI ${CLI_VERSION}
+const HELP = `Starter CLI ${CLI_VERSION}
 
-Usage: axvora <command> [options]
+Usage: starter <command> [options]
 
 Commands:
   create <dir>            Scaffold an application from a preset
@@ -491,6 +512,7 @@ Global options:
   --cwd <dir>             Project directory (default: current)
   --registry <dir>        Registry directory (default: discovered)
   --preset <name>         Preset for create (default: preset-minimal)
+  --profile <name>        Application profile for create (resolves to its preset)
   --module <a,b>          Extra modules for create
   --install               Run bun install after create
 
@@ -519,13 +541,16 @@ function printHumanData(command: string, data: unknown): void {
     return;
   }
   if (command === 'list') {
-    const list = data as { installed: Array<{ id: string; version: string }>; available: Array<{ id: string }>; presets: string[] };
+    const list = data as { installed: Array<{ id: string; version: string }>; available: Array<{ id: string }>; presets: string[]; profiles?: Record<string, string> };
     console.log('Installed:');
     for (const module of list.installed) console.log(`  ${module.id}@${module.version}`);
     if (list.installed.length === 0) console.log('  (none)');
     console.log('Available:');
     for (const module of list.available) console.log(`  ${module.id}`);
     console.log(`Presets: ${list.presets.join(', ')}`);
+    if (list.profiles && Object.keys(list.profiles).length > 0) {
+      console.log(`Profiles: ${Object.entries(list.profiles).map(([profile, preset]) => `${profile}=${preset}`).join(', ')}`);
+    }
     return;
   }
   if (command === 'graph') {

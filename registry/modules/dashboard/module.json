@@ -1,5 +1,4 @@
 {
-  "$schema": "https://axvora.dev/schema/module-manifest.json",
   "id": "dashboard",
   "version": "1.0.0",
   "kind": "feature",
@@ -40,7 +39,7 @@
     {
       "id": "dashboard.widgets",
       "description": "Register overview widgets by id.",
-      "contract": "AxvoraDashboardWidget"
+      "contract": "StarterDashboardWidget"
     },
     {
       "id": "dashboard.routes",
@@ -50,5 +49,5 @@
   ],
   "tests": ["routes render", "navigation contribution is stable"],
   "tags": ["core"],
-  "source": { "type": "registry", "registry": "axvora" }
+  "source": { "type": "registry", "registry": "starter" }
 }

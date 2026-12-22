@@ -1,17 +1,24 @@
 'use client';
 
+import { useMemo } from 'react';
 import { DataTable } from '@/components/ui/table/data-table';
 import { DataTableToolbar } from '@/components/ui/table/data-table-toolbar';
 import { useDataTable } from '@/hooks/use-data-table';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import { getSortingStateParser } from '@/lib/parsers';
+import { useTranslations } from 'next-intl';
 import { usersQueryOptions } from '../../api/queries';
-import { columns } from './columns';
-
-const columnIds = columns.map((c) => c.id).filter((id): id is string => Boolean(id));
+import { getUserColumns } from './columns';
 
 export function UsersTable() {
+  const t = useTranslations('users');
+  const columns = useMemo(() => getUserColumns(t), [t]);
+  const columnIds = useMemo(
+    () => columns.map((c) => c.id).filter((id): id is string => Boolean(id)),
+    [columns]
+  );
+
   const [params] = useQueryStates({
     page: parseAsInteger.withDefault(1),
     perPage: parseAsInteger.withDefault(10),

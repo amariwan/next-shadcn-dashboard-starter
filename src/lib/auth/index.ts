@@ -1,22 +1,7 @@
-import { PrismaClient } from '@prisma/client';
-import { PrismaLibSql } from '@prisma/adapter-libsql';
 import { compare } from 'bcryptjs';
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
-import path from 'node:path';
-
-function getDbUrl(): string {
-  const raw = process.env.DATABASE_URL || 'file:./prisma/dev.db';
-  if (!raw.startsWith('file:')) return raw;
-  const filePath = raw.slice('file:'.length);
-  if (!filePath || path.isAbsolute(filePath)) return raw;
-  return `file:${path.resolve(/* turbopackIgnore: true */ process.cwd(), filePath)}`;
-}
-
-function createPrisma() {
-  const adapter = new PrismaLibSql({ url: getDbUrl() });
-  return new PrismaClient({ adapter });
-}
+import { getPrisma } from '@/lib/prisma';
 
 const authSecret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -35,16 +20,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const password = typeof credentials?.password === 'string' ? credentials.password : null;
         if (!email || !password) return null;
 
-        const prisma = createPrisma();
-        try {
-          const user = await prisma.user.findUnique({ where: { email } });
-          if (!user?.password) return null;
-          const valid = await compare(password, user.password);
-          if (!valid) return null;
-          return { id: user.id, email: user.email, name: user.name, role: user.role };
-        } finally {
-          await prisma.$disconnect();
-        }
+        const user = await getPrisma().orm.User.where({ email }).first();
+        if (!user?.password) return null;
+        const valid = await compare(password, user.password);
+        if (!valid) return null;
+        return { id: user.id, email: user.email, name: user.name, role: user.role };
       }
     })
   ],

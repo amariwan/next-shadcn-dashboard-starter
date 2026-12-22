@@ -125,8 +125,10 @@
   "products": {
     "title": "Продукти",
     "description": "Керуйте продуктами та складським асортиментом.",
+    "image": "Зображення",
     "addProduct": "Додати продукт",
     "name": "Назва",
+    "searchPlaceholder": "Пошук продуктів...",
     "category": "Категорія",
     "price": "Ціна",
     "descriptionLabel": "Опис",
@@ -143,10 +145,12 @@
     "description": "Керування обліковими записами та системними правами.",
     "name": "Ім'я",
     "email": "Електронна пошта",
+    "phone": "Телефон",
     "role": "Роль",
     "createdAt": "Створено",
     "status": "Статус",
-    "actions": "Дії"
+    "actions": "Дії",
+    "searchPlaceholder": "Пошук користувачів..."
   },
   "workspaces": {
     "title": "Робочі простори",

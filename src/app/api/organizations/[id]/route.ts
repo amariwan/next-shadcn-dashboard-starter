@@ -45,7 +45,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
         slug: organization.slug,
         image: organization.image,
         role: membership.role,
-        memberCount: organization['_count'].memberships
+        memberCount: organization.memberships
       }
     });
   } catch (error) {

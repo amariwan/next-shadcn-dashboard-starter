@@ -7,15 +7,13 @@ import { getAppUrl } from '@/lib/app-url';
 
 export async function signUp(email: string, password: string, name: string) {
   const prisma = getPrisma();
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await prisma.orm.User.where({ email }).first();
   if (existing) {
     return { error: 'Email already in use' };
   }
 
   const hashed = await hash(password, 12);
-  const user = await prisma.user.create({
-    data: { email, password: hashed, name }
-  });
+  const user = await prisma.orm.User.create({ email, password: hashed, name });
 
   // Every account starts inside a personal workspace (optional Orgs feature).
   // Failures here must not break sign-up — the workspaces page offers creation.
@@ -41,17 +39,15 @@ export async function signUp(email: string, password: string, name: string) {
 export async function requestEmailVerification({ email }: { userId: string; email: string }) {
   const prisma = getPrisma();
   // Delete any existing verification tokens for this email
-  await prisma.verificationToken.deleteMany({
-    where: { identifier: `verify-${email}`, token: { contains: 'verify-' } }
-  });
+  await prisma.orm.VerificationToken.where({ identifier: `verify-${email}` })
+    .where((t) => t.token.like('%verify-%'))
+    .deleteAll();
 
   const token = `verify-${randomBytes(32).toString('hex')}`;
-  await prisma.verificationToken.create({
-    data: {
-      identifier: `verify-${email}`,
-      token,
-      expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
-    }
+  await prisma.orm.VerificationToken.create({
+    identifier: `verify-${email}`,
+    token,
+    expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
   });
 
   const verifyUrl = `${getAppUrl()}/auth/verify-email/${token}`;

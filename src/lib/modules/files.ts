@@ -128,7 +128,7 @@ export function applyTransaction(
 
   const backupDir =
     options.backupDir ??
-    path.join(root, '.axvora', 'backups', new Date().toISOString().replace(/[:.]/g, '-'));
+    path.join(root, '.starter', 'backups', new Date().toISOString().replace(/[:.]/g, '-'));
   const backups: BackupEntry[] = [];
 
   try {

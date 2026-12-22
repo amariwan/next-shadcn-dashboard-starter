@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
-  "name": "axvora",
-  "homepage": "https://axvora.dev",
+  "name": "next-shadcn-dashboard-starter",
+  "homepage": "https://github.com/amariwan/next-shadcn-dashboard-starter",
   "version": "1.0.0",
   "items": [
     {
@@ -12,11 +12,28 @@
       "version": "1.0.0",
       "registryDependencies": [],
       "files": [
-        { "path": "modules/dashboard/files/index.ts", "target": "src/modules/dashboard/index.ts", "type": "registry:file" },
-        { "path": "modules/dashboard/files/routes/shell/layout.tsx", "target": "src/modules/dashboard/routes/shell/layout.tsx", "type": "registry:file" },
-        { "path": "modules/dashboard/files/routes/overview/page.tsx", "target": "src/modules/dashboard/routes/overview/page.tsx", "type": "registry:file" }
+        {
+          "path": "modules/dashboard/files/index.ts",
+          "target": "src/modules/dashboard/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/dashboard/files/routes/shell/layout.tsx",
+          "target": "src/modules/dashboard/routes/shell/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/dashboard/files/routes/overview/page.tsx",
+          "target": "src/modules/dashboard/routes/overview/page.tsx",
+          "type": "registry:file"
+        }
       ],
-      "meta": { "axvora": { "kind": "module", "manifest": "modules/dashboard/module.json" } }
+      "meta": {
+        "starter": {
+          "kind": "module",
+          "manifest": "modules/dashboard/module.json"
+        }
+      }
     },
     {
       "name": "auth",
@@ -24,13 +41,32 @@
       "title": "Authentication",
       "description": "Session-based authentication with a profile route.",
       "version": "1.0.0",
-      "registryDependencies": ["@axvora/dashboard@1.0.0"],
-      "files": [
-        { "path": "modules/auth/files/index.ts", "target": "src/modules/auth/index.ts", "type": "registry:file" },
-        { "path": "modules/auth/files/lib/session.ts", "target": "src/modules/auth/lib/session.ts", "type": "registry:file" },
-        { "path": "modules/auth/files/routes/profile/page.tsx", "target": "src/modules/auth/routes/profile/page.tsx", "type": "registry:file" }
+      "registryDependencies": [
+        "@starter/dashboard@1.0.0"
       ],
-      "meta": { "axvora": { "kind": "module", "manifest": "modules/auth/module.json" } }
+      "files": [
+        {
+          "path": "modules/auth/files/index.ts",
+          "target": "src/modules/auth/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/auth/files/lib/session.ts",
+          "target": "src/modules/auth/lib/session.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/auth/files/routes/profile/page.tsx",
+          "target": "src/modules/auth/routes/profile/page.tsx",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "starter": {
+          "kind": "module",
+          "manifest": "modules/auth/module.json"
+        }
+      }
     },
     {
       "name": "workspaces",
@@ -38,13 +74,32 @@
       "title": "Workspaces",
       "description": "Multi-tenant workspaces, members and organization-scoped navigation.",
       "version": "1.2.0",
-      "registryDependencies": ["@axvora/auth@1.0.0"],
-      "files": [
-        { "path": "modules/workspaces/files/index.ts", "target": "src/modules/workspaces/index.ts", "type": "registry:file" },
-        { "path": "modules/workspaces/files/server/service.ts", "target": "src/modules/workspaces/server/service.ts", "type": "registry:file" },
-        { "path": "modules/workspaces/files/routes/workspaces/page.tsx", "target": "src/modules/workspaces/routes/workspaces/page.tsx", "type": "registry:file" }
+      "registryDependencies": [
+        "@starter/auth@1.0.0"
       ],
-      "meta": { "axvora": { "kind": "module", "manifest": "modules/workspaces/module.json" } }
+      "files": [
+        {
+          "path": "modules/workspaces/files/index.ts",
+          "target": "src/modules/workspaces/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/workspaces/files/server/service.ts",
+          "target": "src/modules/workspaces/server/service.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/workspaces/files/routes/workspaces/page.tsx",
+          "target": "src/modules/workspaces/routes/workspaces/page.tsx",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "starter": {
+          "kind": "module",
+          "manifest": "modules/workspaces/module.json"
+        }
+      }
     },
     {
       "name": "audit-log",
@@ -52,12 +107,27 @@
       "title": "Audit log",
       "description": "Tenant-scoped audit trail with permission-gated navigation.",
       "version": "1.0.0",
-      "registryDependencies": ["@axvora/workspaces@1.2.0"],
-      "files": [
-        { "path": "modules/audit-log/files/index.ts", "target": "src/modules/audit-log/index.ts", "type": "registry:file" },
-        { "path": "modules/audit-log/files/routes/audit-log/page.tsx", "target": "src/modules/audit-log/routes/audit-log/page.tsx", "type": "registry:file" }
+      "registryDependencies": [
+        "@starter/workspaces@1.2.0"
       ],
-      "meta": { "axvora": { "kind": "module", "manifest": "modules/audit-log/module.json" } }
+      "files": [
+        {
+          "path": "modules/audit-log/files/index.ts",
+          "target": "src/modules/audit-log/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/audit-log/files/routes/audit-log/page.tsx",
+          "target": "src/modules/audit-log/routes/audit-log/page.tsx",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "starter": {
+          "kind": "module",
+          "manifest": "modules/audit-log/module.json"
+        }
+      }
     },
     {
       "name": "notifications",
@@ -65,13 +135,32 @@
       "title": "Notifications",
       "description": "In-app notifications page and API route with a retention migration.",
       "version": "1.1.0",
-      "registryDependencies": ["@axvora/auth@1.0.0"],
-      "files": [
-        { "path": "modules/notifications/files/index.ts", "target": "src/modules/notifications/index.ts", "type": "registry:file" },
-        { "path": "modules/notifications/files/routes/notifications/page.tsx", "target": "src/modules/notifications/routes/notifications/page.tsx", "type": "registry:file" },
-        { "path": "modules/notifications/files/routes/notifications-api/route.ts", "target": "src/modules/notifications/routes/notifications-api/route.ts", "type": "registry:file" }
+      "registryDependencies": [
+        "@starter/auth@1.0.0"
       ],
-      "meta": { "axvora": { "kind": "module", "manifest": "modules/notifications/module.json" } }
+      "files": [
+        {
+          "path": "modules/notifications/files/index.ts",
+          "target": "src/modules/notifications/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/notifications/files/routes/notifications/page.tsx",
+          "target": "src/modules/notifications/routes/notifications/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/notifications/files/routes/notifications-api/route.ts",
+          "target": "src/modules/notifications/routes/notifications-api/route.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "starter": {
+          "kind": "module",
+          "manifest": "modules/notifications/module.json"
+        }
+      }
     },
     {
       "name": "ai-chat",
@@ -79,13 +168,32 @@
       "title": "AI assistant",
       "description": "External-backend AI chat surface with no local model runtime.",
       "version": "1.1.0",
-      "registryDependencies": ["@axvora/auth@1.0.0"],
-      "files": [
-        { "path": "modules/ai-chat/files/index.ts", "target": "src/modules/ai-chat/index.ts", "type": "registry:file" },
-        { "path": "modules/ai-chat/files/api/client.ts", "target": "src/modules/ai-chat/api/client.ts", "type": "registry:file" },
-        { "path": "modules/ai-chat/files/routes/assistant/page.tsx", "target": "src/modules/ai-chat/routes/assistant/page.tsx", "type": "registry:file" }
+      "registryDependencies": [
+        "@starter/auth@1.0.0"
       ],
-      "meta": { "axvora": { "kind": "module", "manifest": "modules/ai-chat/module.json" } }
+      "files": [
+        {
+          "path": "modules/ai-chat/files/index.ts",
+          "target": "src/modules/ai-chat/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/ai-chat/files/api/client.ts",
+          "target": "src/modules/ai-chat/api/client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/ai-chat/files/routes/assistant/page.tsx",
+          "target": "src/modules/ai-chat/routes/assistant/page.tsx",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "starter": {
+          "kind": "module",
+          "manifest": "modules/ai-chat/module.json"
+        }
+      }
     },
     {
       "name": "billing",
@@ -93,12 +201,27 @@
       "title": "Billing",
       "description": "Subscription billing through an external payment provider.",
       "version": "1.0.0",
-      "registryDependencies": ["@axvora/workspaces@1.2.0"],
-      "files": [
-        { "path": "modules/billing/files/index.ts", "target": "src/modules/billing/index.ts", "type": "registry:file" },
-        { "path": "modules/billing/files/routes/billing/page.tsx", "target": "src/modules/billing/routes/billing/page.tsx", "type": "registry:file" }
+      "registryDependencies": [
+        "@starter/workspaces@1.2.0"
       ],
-      "meta": { "axvora": { "kind": "module", "manifest": "modules/billing/module.json" } }
+      "files": [
+        {
+          "path": "modules/billing/files/index.ts",
+          "target": "src/modules/billing/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/billing/files/routes/billing/page.tsx",
+          "target": "src/modules/billing/routes/billing/page.tsx",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "starter": {
+          "kind": "module",
+          "manifest": "modules/billing/module.json"
+        }
+      }
     },
     {
       "name": "kanban",
@@ -106,12 +229,27 @@
       "title": "Kanban board",
       "description": "Drag-and-drop task board for internal workflows.",
       "version": "1.0.0",
-      "registryDependencies": ["@axvora/dashboard@1.0.0"],
-      "files": [
-        { "path": "modules/kanban/files/index.ts", "target": "src/modules/kanban/index.ts", "type": "registry:file" },
-        { "path": "modules/kanban/files/routes/kanban/page.tsx", "target": "src/modules/kanban/routes/kanban/page.tsx", "type": "registry:file" }
+      "registryDependencies": [
+        "@starter/dashboard@1.0.0"
       ],
-      "meta": { "axvora": { "kind": "module", "manifest": "modules/kanban/module.json" } }
+      "files": [
+        {
+          "path": "modules/kanban/files/index.ts",
+          "target": "src/modules/kanban/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "modules/kanban/files/routes/kanban/page.tsx",
+          "target": "src/modules/kanban/routes/kanban/page.tsx",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "starter": {
+          "kind": "module",
+          "manifest": "modules/kanban/module.json"
+        }
+      }
     },
     {
       "name": "theme-mono",
@@ -120,9 +258,17 @@
       "description": "A neutral monochrome theme resource.",
       "version": "1.0.0",
       "files": [
-        { "path": "items/theme-mono/theme.css", "target": "src/styles/themes/mono.css", "type": "registry:file" }
+        {
+          "path": "items/theme-mono/theme.css",
+          "target": "src/styles/themes/mono.css",
+          "type": "registry:file"
+        }
       ],
-      "meta": { "axvora": { "kind": "theme" } }
+      "meta": {
+        "starter": {
+          "kind": "theme"
+        }
+      }
     },
     {
       "name": "hook-use-mounted",
@@ -131,7 +277,11 @@
       "description": "Hydration-safe mounted flag.",
       "version": "1.0.0",
       "files": [
-        { "path": "items/hook-use-mounted/use-mounted.ts", "target": "src/hooks/use-mounted.ts", "type": "registry:hook" }
+        {
+          "path": "items/hook-use-mounted/use-mounted.ts",
+          "target": "src/hooks/use-mounted.ts",
+          "type": "registry:hook"
+        }
       ]
     },
     {
@@ -141,7 +291,11 @@
       "description": "Small empty-state primitive.",
       "version": "1.0.0",
       "files": [
-        { "path": "items/component-empty-state/empty-state.tsx", "target": "src/components/ui/empty-state.tsx", "type": "registry:ui" }
+        {
+          "path": "items/component-empty-state/empty-state.tsx",
+          "target": "src/components/ui/empty-state.tsx",
+          "type": "registry:ui"
+        }
       ]
     },
     {
@@ -150,9 +304,15 @@
       "title": "Auth card",
       "description": "Composable sign-in card block.",
       "version": "1.0.0",
-      "registryDependencies": ["@axvora/component-empty-state@1.0.0"],
+      "registryDependencies": [
+        "@starter/component-empty-state@1.0.0"
+      ],
       "files": [
-        { "path": "items/block-auth-card/auth-card.tsx", "target": "src/components/blocks/auth-card.tsx", "type": "registry:block" }
+        {
+          "path": "items/block-auth-card/auth-card.tsx",
+          "target": "src/components/blocks/auth-card.tsx",
+          "type": "registry:block"
+        }
       ]
     },
     {
@@ -162,19 +322,31 @@
       "description": "Public status page.",
       "version": "1.0.0",
       "files": [
-        { "path": "items/page-status/page.tsx", "target": "src/app/[locale]/status/page.tsx", "type": "registry:page" }
+        {
+          "path": "items/page-status/page.tsx",
+          "target": "src/app/[locale]/status/page.tsx",
+          "type": "registry:page"
+        }
       ]
     },
     {
-      "name": "config-axvora",
+      "name": "config-app",
       "type": "registry:file",
-      "title": "AXVORA app config",
+      "title": "Starter app config",
       "description": "Application-owned configuration resource.",
       "version": "1.0.0",
       "files": [
-        { "path": "items/config-axvora/axvora.config.json", "target": "axvora.config.json", "type": "registry:file" }
+        {
+          "path": "items/config-app/starter.config.json",
+          "target": "starter.config.json",
+          "type": "registry:file"
+        }
       ],
-      "meta": { "axvora": { "kind": "config" } }
+      "meta": {
+        "starter": {
+          "kind": "config"
+        }
+      }
     },
     {
       "name": "preset-minimal",
@@ -183,7 +355,12 @@
       "description": "Public dashboard only, no authentication.",
       "version": "1.0.0",
       "files": [],
-      "meta": { "axvora": { "kind": "preset", "preset": "presets/minimal.json" } }
+      "meta": {
+        "starter": {
+          "kind": "preset",
+          "preset": "presets/minimal.json"
+        }
+      }
     },
     {
       "name": "preset-saas-multitenant",
@@ -192,7 +369,12 @@
       "description": "Auth, workspaces, audit log, billing and notifications.",
       "version": "1.0.0",
       "files": [],
-      "meta": { "axvora": { "kind": "preset", "preset": "presets/saas-multitenant.json" } }
+      "meta": {
+        "starter": {
+          "kind": "preset",
+          "preset": "presets/saas-multitenant.json"
+        }
+      }
     },
     {
       "name": "preset-ai-platform",
@@ -201,7 +383,12 @@
       "description": "Auth, AI assistant and notifications against an external backend.",
       "version": "1.0.0",
       "files": [],
-      "meta": { "axvora": { "kind": "preset", "preset": "presets/ai-platform.json" } }
+      "meta": {
+        "starter": {
+          "kind": "preset",
+          "preset": "presets/ai-platform.json"
+        }
+      }
     },
     {
       "name": "preset-business",
@@ -210,7 +397,26 @@
       "description": "Auth, workspaces, kanban and billing for internal business apps.",
       "version": "1.0.0",
       "files": [],
-      "meta": { "axvora": { "kind": "preset", "preset": "presets/business.json" } }
+      "meta": {
+        "starter": {
+          "kind": "preset",
+          "preset": "presets/business.json"
+        }
+      }
+    },
+    {
+      "name": "preset-analytics",
+      "type": "registry:item",
+      "title": "Analytics preset",
+      "description": "Authenticated dashboards, metrics and notifications for reporting products.",
+      "version": "1.0.0",
+      "files": [],
+      "meta": {
+        "starter": {
+          "kind": "preset",
+          "preset": "presets/analytics.json"
+        }
+      }
     }
   ]
 }

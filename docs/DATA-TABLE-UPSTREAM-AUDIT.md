@@ -114,6 +114,28 @@ These are the only upstream-derived changes made in this pass.
 5. **Direction-aware layout** (`data-table.tsx`): the scroll area receives the
    locale direction so Radix does not force LTR content inside an RTL page.
 
+## Local fixes in the 2026-12-22 pass
+
+These are not upstream-derived; they correct defects found while validating the
+surface in a browser.
+
+1. **Sticky header correctness** (`data-table.tsx`): the header was sticky at
+   `top-14` even in content-sized mode. Once the wrapper becomes a horizontal
+   scroll container (narrow viewports), that wrapper is also the sticky
+   containing block, so the header was pushed over the first rows; the offset
+   also assumed the desktop 56px app header while the mobile header is 64px.
+   The header is now sticky only inside an explicitly bounded (`maxHeight`)
+   scroll region, where `top-0` is correct.
+2. **Empty state width** (`data-table.tsx`): the empty row spans the visible
+   leaf columns instead of all columns, so hidden columns no longer leave the
+   message off-centre.
+3. **Pagination overflow** (`data-table-pagination.tsx`): removed
+   `overflow-auto`, which could introduce a nested scrollbar; `flex-wrap`
+   already handles narrow widths.
+4. **Localized columns** (`users-table/columns.tsx`,
+   `product-tables/columns.tsx`): headers, view-option labels and filter
+   placeholders now come from next-intl instead of hardcoded English.
+
 ## Validation
 
 Run from the repository root with Bun:

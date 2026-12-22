@@ -27,7 +27,7 @@ Metric mapping:
 
 | Metric                        | Deterministic check                                                                   |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
-| Architecture compliance       | `scanArchitecture` from `scripts/axvora/project.ts`                                   |
+| Architecture compliance       | `scanArchitecture` from `scripts/starter/project.ts`                                  |
 | Type safety                   | no `any`, `@ts-ignore`, `@ts-expect-error`                                            |
 | Accessibility                 | alt text, icon-button names, clickable-div roles, input names, heading order          |
 | Localization completeness     | next-intl hook present, no literal user-facing props                                  |

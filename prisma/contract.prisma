@@ -1,0 +1,152 @@
+// use prisma-8
+
+capabilities {
+  +sqlite3_39
+  +sqliteDriver
+}
+
+model User {
+  id            String                   @id @onCreate(cuid(2))
+  name          String?
+  email         String                   @unique
+  password      String
+  role          String                   @default("user")
+  locale        String?                  @default("en")
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  memberships   OrganizationMembership[] @relation("OrganizationMemberships")
+  createdOrgs   Organization[]           @relation("CreatedOrganizations")
+  sentInvites   OrganizationInvitation[] @relation("SentInvitations")
+  auditLogs     AuditLog[]
+  dashboardLayouts DashboardLayout[]
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @default(now()) @onUpdate(now())
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @onCreate(cuid(2))
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @onCreate(cuid(2))
+  userId       String
+  sessionToken String   @unique
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  id         String   @id @onCreate(cuid(2))
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Organization {
+  id          String                   @id @onCreate(cuid(2))
+  name        String
+  slug        String                   @unique
+  image       String?
+  createdById String
+  createdBy   User                     @relation("CreatedOrganizations", fields: [createdById], references: [id], onDelete: Cascade)
+  memberships OrganizationMembership[]
+  invitations OrganizationInvitation[]
+  auditLogs   AuditLog[]
+  dashboardLayouts DashboardLayout[]
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @default(now()) @onUpdate(now())
+
+  @@map("organizations")
+}
+
+model OrganizationMembership {
+  id             String       @id @onCreate(cuid(2))
+  userId         String
+  user           User         @relation("OrganizationMemberships", fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           String       @default("member")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @onUpdate(now())
+
+  @@unique([userId, organizationId])
+  @@map("organization_memberships")
+}
+
+model OrganizationInvitation {
+  id             String       @id @onCreate(cuid(2))
+  email          String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           String       @default("member")
+  token          String       @unique
+  invitedById    String
+  invitedBy      User         @relation("SentInvitations", fields: [invitedById], references: [id], onDelete: Cascade)
+  acceptedAt     DateTime?
+  expiresAt      DateTime
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@map("organization_invitations")
+}
+
+model AuditLog {
+  id             String        @id @onCreate(cuid(2))
+  action         String
+  entityType     String
+  entityId       String
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  metadata       String?
+  createdAt      DateTime      @default(now())
+
+  @@index([userId])
+  @@index([organizationId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model DashboardLayout {
+  id             String        @id @onCreate(cuid(2))
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  dashboardId    String        @default("overview")
+  layout         String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @onUpdate(now())
+
+  @@unique([userId, organizationId, dashboardId])
+  @@index([userId])
+  @@index([organizationId])
+  @@map("dashboard_layouts")
+}

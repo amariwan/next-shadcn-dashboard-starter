@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import type { Session } from 'next-auth';
-import type { Organization, OrganizationMembership } from '@prisma/client';
 import { auth } from '@/lib/auth';
 import { getOrgPrisma, type OrgRole } from '@/lib/auth/organization';
 import { hasOrgPermission, roleAtLeast, type OrgPermission } from '@/lib/auth/rbac';
@@ -9,9 +8,14 @@ export function err(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
-export type MembershipWithOrg = OrganizationMembership & {
-  organization: Organization;
-};
+function loadMembership(userId: string, organizationId: string) {
+  return getOrgPrisma()
+    .orm.OrganizationMembership.where({ userId, organizationId })
+    .include('organization')
+    .first();
+}
+
+export type MembershipWithOrg = NonNullable<Awaited<ReturnType<typeof loadMembership>>>;
 
 /** Returns the session, or an error Response to return directly. */
 export async function getSessionOr401(): Promise<Session | NextResponse> {
@@ -35,11 +39,7 @@ export async function getMembershipOr403(
   userId: string,
   minimumRole: OrgRole = 'member'
 ): Promise<MembershipWithOrg | NextResponse> {
-  const prisma = getOrgPrisma();
-  const membership = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId, organizationId } },
-    include: { organization: true }
-  });
+  const membership = await loadMembership(userId, organizationId);
 
   if (!membership) {
     return err('Organization not found', 404);
@@ -59,11 +59,7 @@ export async function getMembershipWithPermissionOr403(
   userId: string,
   permission: OrgPermission
 ): Promise<MembershipWithOrg | NextResponse> {
-  const prisma = getOrgPrisma();
-  const membership = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId, organizationId } },
-    include: { organization: true }
-  });
+  const membership = await loadMembership(userId, organizationId);
 
   if (!membership) {
     return err('Organization not found', 404);
@@ -76,9 +72,11 @@ export async function getMembershipWithPermissionOr403(
 
 export async function countOwners(organizationId: string): Promise<number> {
   const prisma = getOrgPrisma();
-  return prisma.organizationMembership.count({
-    where: { organizationId, role: 'owner' }
-  });
+  const { count } = await prisma.orm.OrganizationMembership.where({
+    organizationId,
+    role: 'owner'
+  }).aggregate((aggregate) => ({ count: aggregate.count() }));
+  return count;
 }
 
 /** Convert a service-layer Error into a NextResponse (403/404/400). */

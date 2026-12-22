@@ -20,22 +20,22 @@ export async function GET(_request: NextRequest, { params }: Params) {
     // so we load it directly via Prisma for the read-only preview.
     const { getOrgPrisma } = await import('@/lib/auth/organization');
     const prisma = getOrgPrisma();
-    const invitation = await prisma.organizationInvitation.findUnique({
-      where: { token },
-      include: { organization: true }
-    });
-    if (!invitation || invitation.acceptedAt || invitation.expiresAt.getTime() < Date.now()) {
+    const invitation = await prisma.orm.OrganizationInvitation.where({ token })
+      .include('organization')
+      .first();
+    if (
+      !invitation ||
+      !invitation.organization ||
+      invitation.acceptedAt ||
+      invitation.expiresAt.getTime() < Date.now()
+    ) {
       return err('Invitation is invalid or expired', 404);
     }
 
-    const alreadyMember = await prisma.organizationMembership.findUnique({
-      where: {
-        userId_organizationId: {
-          userId: session.user.id,
-          organizationId: invitation.organizationId
-        }
-      }
-    });
+    const alreadyMember = await prisma.orm.OrganizationMembership.where({
+      userId: session.user.id,
+      organizationId: invitation.organizationId
+    }).first();
 
     return NextResponse.json({
       invitation: {

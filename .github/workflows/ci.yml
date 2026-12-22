@@ -44,8 +44,8 @@ jobs:
       - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
 
-      - name: Prisma generate
-        run: bunx prisma generate
+      - name: Prisma contract emit
+        run: bun run contract:emit
 
       - name: Formatting
         run: bun run format:check
@@ -102,11 +102,17 @@ jobs:
       - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
 
-      - name: Prisma generate
-        run: bunx prisma generate
+      - name: Prisma contract emit
+        run: bun run contract:emit
 
       - name: Build
         run: bun run build
+
+      - name: Generated application build (SaaS profile)
+        run: |
+          bun run starter create "$RUNNER_TEMP/starter-saas" --profile saas --install --json
+          cd "$RUNNER_TEMP/starter-saas"
+          bun run build
 
       - name: Route bundle budgets
         run: bun run budget

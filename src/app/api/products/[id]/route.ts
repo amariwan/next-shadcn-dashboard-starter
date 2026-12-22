@@ -6,11 +6,21 @@
 
 import { fakeProducts } from '@/constants/mock-api';
 import { productMutationSchema } from '@/features/products/schemas/product';
+import { auth } from '@/lib/auth';
 import { NextRequest, NextResponse } from 'next/server';
 
 type Params = { params: Promise<{ id: string }> };
 
+async function requireSessionOr401() {
+  const session = await auth();
+  if (session?.user?.id) return null;
+  return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+}
+
 export async function GET(request: NextRequest, { params }: Params) {
+  const unauthenticated = await requireSessionOr401();
+  if (unauthenticated) return unauthenticated;
+
   const { id } = await params;
   const data = await fakeProducts.getProductById(Number(id));
 
@@ -22,6 +32,9 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 export async function PUT(request: NextRequest, { params }: Params) {
+  const unauthenticated = await requireSessionOr401();
+  if (unauthenticated) return unauthenticated;
+
   const { id } = await params;
   const parsed = productMutationSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -40,6 +53,9 @@ export async function PUT(request: NextRequest, { params }: Params) {
 }
 
 export async function DELETE(request: NextRequest, { params }: Params) {
+  const unauthenticated = await requireSessionOr401();
+  if (unauthenticated) return unauthenticated;
+
   const { id } = await params;
   const data = await fakeProducts.deleteProduct(Number(id));
 

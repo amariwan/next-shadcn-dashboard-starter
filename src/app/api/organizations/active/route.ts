@@ -38,9 +38,10 @@ export async function POST(request: NextRequest) {
 
   // Database check: verify active membership
   const prisma = getOrgPrisma();
-  const membership = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId: session.user.id, organizationId: orgId } }
-  });
+  const membership = await prisma.orm.OrganizationMembership.where({
+    userId: session.user.id,
+    organizationId: orgId
+  }).first();
   if (!membership) return err('Organization not found', 404);
 
   const permissions = getOrgPermissions(membership.role);

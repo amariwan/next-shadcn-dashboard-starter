@@ -1,14 +1,14 @@
 ---
 name: animation-systems
-description: Product-grade motion for AXVORA dashboard UI. Use when adding transitions, micro-interactions, loading states, popovers, drawers, or page reveals, and when auditing motion for performance, accessibility, or reduced-motion support.
+description: Product-grade motion for dashboard UI. Use when adding transitions, micro-interactions, loading states, popovers, drawers, or page reveals, and when auditing motion for performance, accessibility, or reduced-motion support.
 metadata:
-  author: MengTo (adapted by AXVORA)
+  author: MengTo (adapted for this starter)
   version: '1.0.0'
   license: MIT
   upstream: https://github.com/MengTo/Skills/blob/e822e1e038c94172ed35ecf986c81249795bb7a8/agent-skills/web-design/animation-systems/SKILL.md
 ---
 
-# Animation Systems (AXVORA adaptation)
+# Animation Systems (starter adaptation)
 
 Motion must explain hierarchy, confirm action, guide attention, maintain
 continuity, or add polish. If it does none of those, delete it.

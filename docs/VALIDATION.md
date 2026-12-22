@@ -57,3 +57,59 @@ approved.
   reviews; see `docs/DESIGN-CONTRACTS.md`.
 - Visual baselines still need maintainer approval (`EX-02` in
   `docs/ENGINEERING.md`).
+
+## 2026-12-22 production-readiness pass
+
+| Command                                                                        | Result                                                        |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `bun audit`                                                                    | No vulnerabilities (905 packages) after the `mysql2` override |
+| `bun run licenses:check`                                                       | OK, 732 packages (nested modules scanned)                     |
+| `bun test scripts/check-licenses.test.mjs`                                     | 8 passed                                                      |
+| `bun run check`                                                                | Passed, including the production build                        |
+| `bun run test:e2e`                                                             | 67 passed, 5 skipped across Chromium, Firefox and WebKit      |
+| `bun run perf`                                                                 | Bundle budgets OK, performance test passed                    |
+| `bun run visual:update`                                                        | 13 candidates regenerated and inspected; none approved        |
+| `E2E_AUTH=1 bunx playwright test e2e/authenticated.spec.ts --project=chromium` | 19 passed                                                     |
+
+Notes:
+
+- The regenerated `users-table-light-desktop.png` candidate was inspected. The
+  previous candidate predates other concurrent UI changes, so the two images are
+  not a clean before/after for one change and no pixel diff is claimed.
+- RTL, 375px table, and error-state DataTable screenshots were not captured in
+  this pass; the visual suite covers desktop/mobile/dark navigation and the users
+  table at desktop width only.
+- `bun run lighthouse` was not run because it needs a Chrome binary that is not
+  installed here.
+
+## 2026-12-22 modular architecture pass
+
+| Command                                                                       | Result                                                   |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `bun test scripts/starter src/lib/modules`                                    | 87 passed                                                |
+| `bun run test`                                                                | 223 passed                                               |
+| `bun run starter doctor` (foundation)                                         | Passed                                                   |
+| `bun run starter list`                                                        | Lists 5 presets and 6 profile mappings                   |
+| `starter create <tmp> --profile saas --install` then `bun run build`          | Generated SaaS application builds                        |
+| `starter create <tmp> --preset preset-minimal --install` then `bun run build` | Generated public application builds                      |
+| `bun run test:e2e`                                                            | 67 passed, 5 skipped across Chromium, Firefox and WebKit |
+| `bun run check`                                                               | Passed                                                   |
+
+Notes:
+
+- The first generated-application build **failed**: API route wrappers
+  re-exported a default that API modules do not have. The generator now
+  re-exports the HTTP methods declared in the manifest, and `requiresAuth`
+  routes get a real server-side guard. Both defects would have shipped with
+  green unit tests.
+- Only the SaaS and minimal generated applications were built. The AI-platform
+  and business presets are covered by generation tests, not by a production
+  build.
+- Application profiles now resolve to registry presets (`--profile`), and
+  `scripts/cleanup.js` and `scripts/postinstall.js` were retired in favour of
+  the Starter CLI.
+- `prisma/dev.db` is no longer tracked. Unit tests and browser suites build
+  their disposable databases from migrations plus seed via
+  `scripts/init-db.mjs`.
+- Not run: Lighthouse, RTL DataTable screenshots, and a hosted GitHub Actions
+  run. Visual baselines remain unapproved.

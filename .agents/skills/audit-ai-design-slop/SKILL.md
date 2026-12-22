@@ -1,14 +1,14 @@
 ---
 name: audit-ai-design-slop
-description: Evidence-backed design audit for AXVORA dashboard screens and components. Use when the user asks for a design review, UX audit, anti-slop review, or accessibility review and wants findings without a speculative redesign.
+description: Evidence-backed design audit for dashboard screens and components. Use when the user asks for a design review, UX audit, anti-slop review, or accessibility review and wants findings without a speculative redesign.
 metadata:
-  author: MengTo (adapted by AXVORA)
+  author: MengTo (adapted for this starter)
   version: '1.0.0'
   license: MIT
   upstream: https://github.com/MengTo/Skills/blob/e822e1e038c94172ed35ecf986c81249795bb7a8/agent-skills/ui/audit-ai-design-slop/SKILL.md
 ---
 
-# Audit AI Design Slop (AXVORA adaptation)
+# Audit AI Design Slop (starter adaptation)
 
 Diagnose first, preserve direction, recommend the smallest useful removals.
 Do not turn an audit into a redesign unless the user asks for one.

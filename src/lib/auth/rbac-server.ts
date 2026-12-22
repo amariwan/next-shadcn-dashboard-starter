@@ -11,12 +11,14 @@ export async function verifyOrgAccess(
   permission: OrgPermission
 ): Promise<MembershipWithOrg> {
   const prisma = getOrgPrisma();
-  const membership = await prisma.organizationMembership.findUnique({
-    where: { userId_organizationId: { userId, organizationId } },
-    include: { organization: true }
-  });
+  const membership = await prisma.orm.OrganizationMembership.where({
+    userId,
+    organizationId
+  })
+    .include('organization')
+    .first();
 
-  if (!membership) {
+  if (!membership?.organization) {
     throw new Error('Organization not found');
   }
 

@@ -125,8 +125,10 @@
   "products": {
     "title": "Produits",
     "description": "Gérez les produits et l'inventaire du catalogue.",
+    "image": "Image",
     "addProduct": "Ajouter un produit",
     "name": "Nom",
+    "searchPlaceholder": "Rechercher des produits...",
     "category": "Catégorie",
     "price": "Prix",
     "descriptionLabel": "Description",
@@ -143,10 +145,12 @@
     "description": "Gérez les comptes utilisateurs et les autorisations système.",
     "name": "Nom",
     "email": "E-mail",
+    "phone": "Téléphone",
     "role": "Rôle",
     "createdAt": "Créé le",
     "status": "Statut",
-    "actions": "Actions"
+    "actions": "Actions",
+    "searchPlaceholder": "Rechercher des utilisateurs..."
   },
   "workspaces": {
     "title": "Espaces de travail",

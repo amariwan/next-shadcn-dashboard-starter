@@ -56,8 +56,12 @@ script and in the exception register in `docs/ENGINEERING.md`.
 Current reviewed entries:
 
 - `@img/sharp-libvips-*`: LGPL-3.0-or-later, unmodified prebuilt native binary,
-  dynamically linked.
+  dynamically linked. The review covers the whole scope (every platform and
+  architecture binary), not just the one installed on the checking machine.
 - `sentry` (CLI): FSL-1.1-Apache-2.0, build-time tool only, not distributed.
+
+The license check scans nested `node_modules` as well as hoisted packages, so a
+transitive duplicate cannot bypass the allowlist.
 
 ### License obligations, not just identifiers
 

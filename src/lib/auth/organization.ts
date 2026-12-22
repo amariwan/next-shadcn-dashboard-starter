@@ -1,5 +1,4 @@
 import { cookies } from 'next/headers';
-import type { PrismaClient } from '@prisma/client';
 import { getPrisma } from '@/lib/prisma';
 import { isOrgRole, roleAtLeast, type OrgRole } from './rbac';
 
@@ -15,7 +14,7 @@ export interface SessionOrganization {
   role: OrgRole;
 }
 
-export function getOrgPrisma(): PrismaClient {
+export function getOrgPrisma() {
   return getPrisma();
 }
 
@@ -41,11 +40,10 @@ export async function getSessionOrganizations(userId: string): Promise<{
   activeOrgRole: OrgRole | null;
 }> {
   const prisma = getOrgPrisma();
-  const memberships = await prisma.organizationMembership.findMany({
-    where: { userId },
-    include: { organization: true },
-    orderBy: { createdAt: 'asc' }
-  });
+  const memberships = await prisma.orm.OrganizationMembership.where({ userId })
+    .include('organization')
+    .orderBy((m) => m.createdAt.asc())
+    .all();
 
   const organizations: SessionOrganization[] = memberships.map((m) => ({
     id: m.organization.id,

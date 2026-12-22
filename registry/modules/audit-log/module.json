@@ -1,5 +1,4 @@
 {
-  "$schema": "https://axvora.dev/schema/module-manifest.json",
   "id": "audit-log",
   "version": "1.0.0",
   "kind": "feature",
@@ -40,5 +39,5 @@
   "extensionPoints": [],
   "tests": ["permission gate hides the nav item"],
   "tags": ["saas", "security"],
-  "source": { "type": "registry", "registry": "axvora" }
+  "source": { "type": "registry", "registry": "starter" }
 }

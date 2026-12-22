@@ -4,7 +4,7 @@ import { searchParamsCache } from '@/lib/searchparams';
 import { productsQueryOptions } from '../api/queries';
 import { ProductTable } from './product-tables';
 
-export default function ProductListingPage() {
+export default async function ProductListingPage() {
   const page = searchParamsCache.get('page');
   const search = searchParamsCache.get('name');
   const pageLimit = searchParamsCache.get('perPage');
@@ -21,7 +21,7 @@ export default function ProductListingPage() {
 
   const queryClient = getQueryClient();
 
-  void queryClient.prefetchQuery(productsQueryOptions(filters));
+  await queryClient.prefetchQuery(productsQueryOptions(filters));
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

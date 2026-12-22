@@ -64,7 +64,7 @@ import {
   updateMemberRole
 } from '../api/service';
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 

@@ -26,14 +26,14 @@ Local skills live in `.agents/skills` and load on demand. Precedence: this file 
 
 ## Commands
 
-- `bun install --frozen-lockfile`, then `bunx prisma generate` after a clean install (also runs via `postinstall`).
+- `bun install --frozen-lockfile`. Contract artefacts (`prisma/contract.json`, `prisma/contract.d.ts`) are committed; regenerate them with `bun run contract:emit` after editing `prisma/contract.prisma`.
 - `bun run check` is the full gate: format, strict lint, rule coverage, workflow/lifecycle/licence/docs/skills/design-contract checks, typecheck, architecture, dead code, Bun Test, production build. The pre-push hook runs it.
 - Focused checks: `bun run lint:strict`, `bun run typecheck`, `bun run arch`, `bun run design:check`, `bun run skills:check`, `bun run test`, `bun run build`.
 - One test: `bun test src/path/file.test.ts -t "test name"`. Coverage: `bun run test:coverage`.
 
 ## Toolchain facts that change how you work
 
-- **Bun Test is the only test runner** (Vitest and jsdom were removed). Test files import from `bun:test`. `bunfig.toml` preloads `scripts/test-preload.ts`, which copies `prisma/dev.db` to `prisma/test.db`; never point tests at the developer database.
+- **Bun Test is the only test runner** (Vitest and jsdom were removed). Test files import from `bun:test`. `bunfig.toml` preloads `scripts/test-preload.ts`, which builds `prisma/test.db` from the emitted Prisma 8 contract and seed; never point tests at the developer database.
 - **TypeScript 7 is the native compiler.** `@types/bun` is required for `bun:test` types, and `tsconfig.json` lists `"types": ["bun", "node"]`. Do not remove either.
 - **dependency-cruiser uses the swc parser**, because TypeScript 7's native sync API needs Node's `stdout._handle.fd` and cannot run under Bun. `scripts/arch.mjs` must pass `validate: true` (the programmatic API defaults to false, which silently disables every rule) and runs negative fixtures from `scripts/arch-fixtures`. Add a fixture whenever you add a boundary rule; module/dependency floors guard against silent degradation.
 - **Playwright defaults to port 3100** (`PLAYWRIGHT_PORT`) and never reuses an existing server. A foreign app on the port would otherwise be tested instead of this one. Browser suites run against the production build by default; `E2E_DEV=1` opts into `next dev`. `E2E_AUTH=1` enables the authenticated suite against a disposable database copy.
@@ -46,7 +46,7 @@ Local skills live in `.agents/skills` and load on demand. Precedence: this file 
 
 - `src/app/[locale]` holds route entrypoints; `src/features/<name>` owns feature code and exposes cross-feature imports only through its `index.ts`; `src/components/ui` is vendored design-system code; `src/lib` is shared/server code; `src/i18n` holds routing and message loading.
 - Boundaries are enforced by `.dependency-cruiser.cjs`: features never import each other's internals, shared UI never imports features or app code, and lib never imports features or app code.
-- `prisma/dev.db` is tracked. Generated databases (`prisma/test.db`, `prisma/e2e*.db`) are ignored; never commit them.
+- `prisma/dev.db` is generated (`bun run db:init`) and ignored. Generated databases (`prisma/test.db`, `prisma/e2e*.db`) are ignored too; never commit them.
 - CI actions must stay pinned to full commit SHAs; `bun run workflow:check` rejects tags, missing permissions and `continue-on-error`.
 
 # Engineering rules

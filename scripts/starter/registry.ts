@@ -22,7 +22,7 @@ export const registryItemSchema = z.object({
   files: z.array(registryFileSchema).default([]),
   meta: z
     .object({
-      axvora: z
+      starter: z
         .object({
           kind: z.enum(['module', 'preset', 'theme', 'config']).optional(),
           manifest: z.string().optional(),
@@ -79,9 +79,9 @@ export interface ParsedDependency {
 export function parseDependency(spec: string): ParsedDependency {
   const match = /^@([a-z0-9-]+)\/([a-z0-9._-]+)(?:@(.+))?$/.exec(spec);
   if (!match) {
-    return { registry: 'axvora', name: spec, version: null };
+    return { registry: 'starter', name: spec, version: null };
   }
-  const [, registry = 'axvora', name = spec, version] = match;
+  const [, registry = 'starter', name = spec, version] = match;
   return { registry, name, version: version ?? null };
 }
 
@@ -135,8 +135,8 @@ export function loadModuleManifest(
   registry: RegistryLoad,
   item: RegistryItem
 ): ModuleManifest {
-  const manifestPath = item.meta?.axvora?.manifest;
-  if (!manifestPath) throw new Error(`Registry item "${item.name}" has no Axvora manifest`);
+  const manifestPath = item.meta?.starter?.manifest;
+  if (!manifestPath) throw new Error(`Registry item "${item.name}" has no Starter manifest`);
   const file = path.join(registry.root, manifestPath);
   if (!existsSync(file)) throw new Error(`Module manifest not found: ${file}`);
   const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
@@ -155,11 +155,13 @@ export interface PresetDefinition {
   description: string;
   modules: string[];
   appConfig?: Record<string, unknown> | undefined;
+  /** Application profiles this preset composes, if any. */
+  profiles?: string[] | undefined;
 }
 
 export function loadPreset(registry: RegistryLoad, name: string): PresetDefinition {
   const item = findItem(registry, name);
-  const presetPath = item.meta?.axvora?.preset;
+  const presetPath = item.meta?.starter?.preset;
   if (!presetPath) throw new Error(`Registry item "${name}" is not a preset`);
   const file = path.join(registry.root, presetPath);
   if (!existsSync(file)) throw new Error(`Preset file not found: ${file}`);
@@ -169,19 +171,49 @@ export function loadPreset(registry: RegistryLoad, name: string): PresetDefiniti
     title: z.string().min(1),
     description: z.string().min(1),
     modules: z.array(z.string().min(1)),
-    appConfig: z.record(z.string(), z.unknown()).optional()
+    appConfig: z.record(z.string(), z.unknown()).optional(),
+    profiles: z.array(z.string().min(1)).optional()
   });
   return schema.parse(parsed);
 }
 
+/**
+ * Resolve an application profile to the preset that composes it. Presets
+ * declare their profiles, so the registry stays the single source of truth and
+ * a profile can never silently mean "navigation filter only".
+ */
+export function presetForProfile(registry: RegistryLoad, profile: string): string {
+  const matches = registryPresets(registry).flatMap((item) => {
+    const preset = loadPreset(registry, item.name);
+    return preset.profiles?.includes(profile) ? [item.name] : [];
+  });
+  if (matches.length === 0) throw new Error(`No preset composes application profile "${profile}"`);
+  if (matches.length > 1) {
+    throw new Error(`Profile "${profile}" is claimed by multiple presets: ${matches.join(', ')}`);
+  }
+  return matches[0] as string;
+}
+
+/** Map every declared profile to its preset for `starter list`. */
+export function registryProfiles(registry: RegistryLoad): Record<string, string> {
+  const profiles: Record<string, string> = {};
+  for (const item of registryPresets(registry)) {
+    const preset = loadPreset(registry, item.name);
+    for (const profile of preset.profiles ?? []) {
+      profiles[profile] = item.name;
+    }
+  }
+  return profiles;
+}
+
 export function registryModules(registry: RegistryLoad): RegistryItem[] {
-  return registry.index.items.filter((item) => item.meta?.axvora?.kind === 'module');
+  return registry.index.items.filter((item) => item.meta?.starter?.kind === 'module');
 }
 
 export function registryPresets(registry: RegistryLoad): RegistryItem[] {
-  return registry.index.items.filter((item) => item.meta?.axvora?.kind === 'preset');
+  return registry.index.items.filter((item) => item.meta?.starter?.kind === 'preset');
 }
 
 export function registryThemes(registry: RegistryLoad): RegistryItem[] {
-  return registry.index.items.filter((item) => item.meta?.axvora?.kind === 'theme');
+  return registry.index.items.filter((item) => item.meta?.starter?.kind === 'theme');
 }

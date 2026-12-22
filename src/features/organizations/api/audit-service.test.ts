@@ -14,11 +14,7 @@ describe('AuditLog Service & Security Hardening', () => {
 
   beforeEach(async () => {
     // Clean up test audit logs before each test
-    await prisma.auditLog.deleteMany({
-      where: {
-        entityId: { startsWith: 'test-' }
-      }
-    });
+    await prisma.orm.AuditLog.where((log) => log.entityId.like('test-%')).deleteAll();
   });
 
   describe('Security: Metadata Sanitization & Size Limits', () => {
@@ -92,18 +88,16 @@ describe('AuditLog Service & Security Hardening', () => {
 
   describe('Transaction Atomicity & Rollback Consistency', () => {
     it('creates an audit log entry within an active transaction', async () => {
-      let user = await prisma.user.findFirst();
+      let user = await prisma.orm.User.first();
       if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email: 'audit-tx-user@example.com',
-            password: 'hashed-password',
-            name: 'Audit Tx User'
-          }
+        user = await prisma.orm.User.create({
+          email: 'audit-tx-user@example.com',
+          password: 'hashed-password',
+          name: 'Audit Tx User'
         });
       }
 
-      await prisma.$transaction(async (tx) => {
+      await prisma.transaction(async (tx) => {
         const log = await logAuditAction(
           {
             userId: user.id,
@@ -117,27 +111,26 @@ describe('AuditLog Service & Security Hardening', () => {
         expect(log.id).toBeDefined();
       });
 
-      const found = await prisma.auditLog.findFirst({
-        where: { action: 'test:atomic_success', entityId: 'test-entity-atomic' }
-      });
+      const found = await prisma.orm.AuditLog.where({
+        action: 'test:atomic_success',
+        entityId: 'test-entity-atomic'
+      }).first();
       expect(found).not.toBeNull();
       expect(found?.entityId).toBe('test-entity-atomic');
     });
 
     it('rolls back audit log creation when the enclosing transaction fails', async () => {
-      let user = await prisma.user.findFirst();
+      let user = await prisma.orm.User.first();
       if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email: 'audit-rollback-user@example.com',
-            password: 'hashed-password',
-            name: 'Audit Rollback User'
-          }
+        user = await prisma.orm.User.create({
+          email: 'audit-rollback-user@example.com',
+          password: 'hashed-password',
+          name: 'Audit Rollback User'
         });
       }
 
       try {
-        await prisma.$transaction(async (tx) => {
+        await prisma.transaction(async (tx) => {
           await logAuditAction(
             {
               userId: user.id,
@@ -157,23 +150,22 @@ describe('AuditLog Service & Security Hardening', () => {
       }
 
       // Verify that the audit log was NOT persisted
-      const found = await prisma.auditLog.findFirst({
-        where: { action: 'test:should_rollback', entityId: 'test-entity-rollback' }
-      });
+      const found = await prisma.orm.AuditLog.where({
+        action: 'test:should_rollback',
+        entityId: 'test-entity-rollback'
+      }).first();
       expect(found).toBeNull();
     });
   });
 
   describe('Security Event Logging', () => {
     it('records security violations with sanitized reason and context', async () => {
-      let user = await prisma.user.findFirst();
+      let user = await prisma.orm.User.first();
       if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email: 'audit-sec-user@example.com',
-            password: 'hashed-password',
-            name: 'Audit Sec User'
-          }
+        user = await prisma.orm.User.create({
+          email: 'audit-sec-user@example.com',
+          password: 'hashed-password',
+          name: 'Audit Sec User'
         });
       }
 
@@ -204,32 +196,26 @@ describe('AuditLog Service & Security Hardening', () => {
 
   describe('Tenant Isolation', () => {
     it('strictly isolates audit logs between different organizations', async () => {
-      let user = await prisma.user.findFirst();
+      let user = await prisma.orm.User.first();
       if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email: 'audit-isolation-user@example.com',
-            password: 'hashed-password',
-            name: 'Isolation User'
-          }
+        user = await prisma.orm.User.create({
+          email: 'audit-isolation-user@example.com',
+          password: 'hashed-password',
+          name: 'Isolation User'
         });
       }
 
       // Create two test organizations
-      const orgA = await prisma.organization.create({
-        data: {
-          name: 'Tenant Alpha',
-          slug: `tenant-alpha-${Date.now()}`,
-          createdById: user.id
-        }
+      const orgA = await prisma.orm.Organization.create({
+        name: 'Tenant Alpha',
+        slug: `tenant-alpha-${Date.now()}`,
+        createdById: user.id
       });
 
-      const orgB = await prisma.organization.create({
-        data: {
-          name: 'Tenant Beta',
-          slug: `tenant-beta-${Date.now()}`,
-          createdById: user.id
-        }
+      const orgB = await prisma.orm.Organization.create({
+        name: 'Tenant Beta',
+        slug: `tenant-beta-${Date.now()}`,
+        createdById: user.id
       });
 
       // Log actions in both tenants
@@ -263,14 +249,12 @@ describe('AuditLog Service & Security Hardening', () => {
     });
 
     it('correctly applies pagination limits and offsets', async () => {
-      let user = await prisma.user.findFirst();
+      let user = await prisma.orm.User.first();
       if (!user) {
-        user = await prisma.user.create({
-          data: {
-            email: 'audit-paging-user@example.com',
-            password: 'hashed-password',
-            name: 'Paging User'
-          }
+        user = await prisma.orm.User.create({
+          email: 'audit-paging-user@example.com',
+          password: 'hashed-password',
+          name: 'Paging User'
         });
       }
 

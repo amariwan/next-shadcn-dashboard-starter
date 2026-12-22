@@ -2,7 +2,9 @@
 // Audit Log Service — Data Access Layer (Server only)
 // ============================================================
 import { getOrgPrisma } from '@/lib/auth/organization';
-import type { Prisma } from '@prisma/client';
+import { or } from '@prisma/orm-sqlite/orm-client';
+import type { SqliteTransactionContext } from '@prisma/orm-sqlite/runtime';
+import type { Contract } from '../../../../prisma/contract';
 
 export interface AuditLogWithRelations {
   id: string;
@@ -137,25 +139,21 @@ export async function logAuditAction(
     organizationId?: string | null;
     metadata?: Record<string, unknown>;
   },
-  tx?: Prisma.TransactionClient
+  tx?: SqliteTransactionContext<Contract>
 ) {
-  const db = tx ?? getOrgPrisma();
+  const orm = tx ? tx.orm : getOrgPrisma().orm;
   const sanitized = sanitizeAuditMetadata(metadata);
 
-  return db.auditLog.create({
-    data: {
+  return orm.AuditLog.include('user', (user) => user.select('id', 'name', 'email'))
+    .include('organization', (organization) => organization.select('id', 'name', 'slug'))
+    .create({
       action,
       entityType,
       entityId,
       userId,
       organizationId: organizationId ?? null,
       metadata: sanitized ? JSON.stringify(sanitized) : null
-    },
-    include: {
-      user: { select: { id: true, name: true, email: true } },
-      organization: { select: { id: true, name: true, slug: true } }
-    }
-  });
+    });
 }
 
 /**
@@ -185,15 +183,13 @@ export async function logSecurityEvent({
     ...metadata
   });
 
-  return prisma.auditLog.create({
-    data: {
-      action,
-      entityType,
-      entityId,
-      userId,
-      organizationId: organizationId ?? null,
-      metadata: sanitized ? JSON.stringify(sanitized) : null
-    }
+  return prisma.orm.AuditLog.create({
+    action,
+    entityType,
+    entityId,
+    userId,
+    organizationId: organizationId ?? null,
+    metadata: sanitized ? JSON.stringify(sanitized) : null
   });
 }
 
@@ -208,59 +204,62 @@ export interface ListAuditLogsParams {
   cursor?: string | undefined;
 }
 
-function buildAuditWhereClause(filters: ListAuditLogsParams): Prisma.AuditLogWhereInput {
-  const where: Prisma.AuditLogWhereInput = {};
+function withAuditFilters(
+  rows: ReturnType<typeof getOrgPrisma>['orm']['AuditLog'],
+  filters: ListAuditLogsParams
+) {
+  const search = filters.search?.trim();
 
-  if (filters.organizationId !== undefined) {
-    where.organizationId = filters.organizationId;
-  }
-  if (filters.userId) {
-    where.userId = filters.userId;
-  }
-  if (filters.action) {
-    where.action = filters.action;
-  }
-  if (filters.entityType) {
-    where.entityType = filters.entityType;
-  }
-  if (filters.search) {
-    const q = filters.search.trim();
-    if (q) {
-      where.OR = [
-        { action: { contains: q } },
-        { entityType: { contains: q } },
-        { entityId: { contains: q } }
-      ];
-    }
-  }
-
-  return where;
+  return rows
+    .with(
+      (query) =>
+        filters.organizationId !== undefined &&
+        query.where({ organizationId: filters.organizationId })
+    )
+    .with((query) => filters.userId !== undefined && query.where({ userId: filters.userId }))
+    .with((query) => filters.action !== undefined && query.where({ action: filters.action }))
+    .with(
+      (query) => filters.entityType !== undefined && query.where({ entityType: filters.entityType })
+    )
+    .with(
+      (query) =>
+        search !== undefined &&
+        search !== '' &&
+        query.where((log) =>
+          or(
+            log.action.like(`%${search}%`),
+            log.entityType.like(`%${search}%`),
+            log.entityId.like(`%${search}%`)
+          )
+        )
+    );
 }
 
 export async function listAuditLogs(
   filters: ListAuditLogsParams = {}
 ): Promise<AuditLogWithRelations[]> {
   const prisma = getOrgPrisma();
-  const where = buildAuditWhereClause(filters);
   const limit = Math.min(Math.max(filters.limit ?? 20, 1), 100);
   const page = Math.max(filters.page ?? 1, 1);
-  const skip = filters.cursor ? 1 : (page - 1) * limit;
+  const cursorRow = filters.cursor ? await prisma.orm.AuditLog.first({ id: filters.cursor }) : null;
 
-  return prisma.auditLog.findMany({
-    where,
-    include: {
-      user: { select: { id: true, name: true, email: true } },
-      organization: { select: { id: true, name: true, slug: true } }
-    },
-    orderBy: { createdAt: 'desc' },
-    take: limit,
-    skip,
-    ...(filters.cursor ? { cursor: { id: filters.cursor } } : {})
-  });
+  return await withAuditFilters(prisma.orm.AuditLog, filters)
+    .include('user', (user) => user.select('id', 'name', 'email'))
+    .include('organization', (organization) => organization.select('id', 'name', 'slug'))
+    .orderBy([(log) => log.createdAt.desc(), (log) => log.id.desc()])
+    .with(
+      (query) =>
+        cursorRow !== null && query.cursor({ createdAt: cursorRow.createdAt, id: cursorRow.id })
+    )
+    .with((query) => cursorRow === null && query.offset((page - 1) * limit))
+    .limit(limit)
+    .all();
 }
 
 export async function countAuditLogs(filters: ListAuditLogsParams = {}): Promise<number> {
   const prisma = getOrgPrisma();
-  const where = buildAuditWhereClause(filters);
-  return prisma.auditLog.count({ where });
+  const { count } = await withAuditFilters(prisma.orm.AuditLog, filters).aggregate((aggregate) => ({
+    count: aggregate.count()
+  }));
+  return count;
 }

@@ -9,7 +9,7 @@ import { invitePreviewOptions, organizationKeys } from '../api/queries';
 import { acceptInvitation } from '../api/service';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { toRoute, useRouter } from '@/i18n/navigation';
 
 export function JoinWorkspace({ token }: { token: string }) {
   const router = useRouter();
@@ -20,7 +20,7 @@ export function JoinWorkspace({ token }: { token: string }) {
     mutationFn: () => acceptInvitation(token),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
-      router.push(`/dashboard/workspaces/${res.organizationId}`);
+      router.push(toRoute(`/dashboard/workspaces/${res.organizationId}`));
       router.refresh();
     }
   });

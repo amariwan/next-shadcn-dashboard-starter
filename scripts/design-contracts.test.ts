@@ -7,7 +7,7 @@ const CHECKER = path.join(import.meta.dir, 'check-design-contracts.mjs');
 const roots: string[] = [];
 
 function fixture(): string {
-  const root = mkdtempSync(path.join(tmpdir(), 'axvora-design-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'starter-design-'));
   roots.push(root);
   const write = (relative: string, content: string): void => {
     const absolute = path.join(root, relative);

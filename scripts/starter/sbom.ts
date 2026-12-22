@@ -78,7 +78,7 @@ export function buildSbom(root: string, cliVersion = '1.0.0', timestamp = new Da
     });
   }
 
-  const stateFile = path.join(root, '.axvora', 'state.json');
+  const stateFile = path.join(root, '.starter', 'state.json');
   if (existsSync(stateFile)) {
     const stateRaw = readJson(stateFile);
     const state: StateFile = isRecord(stateRaw)
@@ -102,9 +102,9 @@ export function buildSbom(root: string, cliVersion = '1.0.0', timestamp = new Da
     for (const module of state.modules ?? []) {
       components.push({
         type: 'library',
-        name: `axvora-module-${module.id}`,
+        name: `starter-module-${module.id}`,
         version: module.version,
-        purl: `pkg:generic/axvora/${module.id}@${module.version}`,
+        purl: `pkg:generic/starter/${module.id}@${module.version}`,
         scope: 'required',
         ...(module.checksum ? { hashes: [{ alg: 'SHA-256', content: module.checksum }] } : {})
       });
@@ -118,10 +118,10 @@ export function buildSbom(root: string, cliVersion = '1.0.0', timestamp = new Da
     version: 1,
     metadata: {
       timestamp,
-      tools: [{ vendor: 'AXVORA', name: 'axvora', version: cliVersion }],
+      tools: [{ vendor: 'Starter', name: 'starter', version: cliVersion }],
       component: {
         type: 'application',
-        name: pkg.name ?? 'axvora-app',
+        name: pkg.name ?? 'starter-app',
         version: pkg.version ?? '0.0.0'
       }
     },

@@ -144,7 +144,7 @@ dependencies; the negative type-only fixture proves it.
 
 - **Unit / integration** (`src/**/*.test.ts`, `scripts/**/*.test.mjs`): domain logic, services,
   route handlers, RBAC and tenant isolation, i18n integrity, and bundle-budget failure paths.
-  `scripts/test-preload.ts` copies the seeded database to `prisma/test.db`, so tests can never
+  `scripts/test-preload.ts` builds `prisma/test.db` from the emitted contract + seed, so tests can never
   mutate the developer database.
 - **Browser end-to-end and accessibility** (`e2e/`): Playwright on Chromium, Firefox and
   WebKit, with axe-core WCAG 2.1 A/AA scans and keyboard-focus checks. Authenticated runs use
@@ -186,6 +186,16 @@ targeted evidence we need without new tooling. Revisit if Stryker adds a Bun run
 
 - `bun audit` is the dependency advisory source; `actions/dependency-review-action` blocks
   newly vulnerable dependencies on pull requests.
+- `mysql2` (a Prisma CLI dependency used for MySQL tooling; this app uses SQLite) is pinned
+  through a `package.json` override to a patched release. The original 3.24.4 resolution was
+  affected by GHSA-f763-mv98-7rv9 (SQL injection under `NO_BACKSLASH_ESCAPES`, affected
+  `<=3.24.6`). The override is the smallest remediation that keeps Prisma at its reviewed
+  version; `bun audit` now reports no advisories and `bunx prisma validate` still passes.
+- `licenses:check` walks every package root, including nested `node_modules`, and reviews
+  `@img/sharp-libvips-*` by scope prefix so the LGPL decision is identical on macOS, Linux
+  and every architecture instead of depending on which optional binary happens to be
+  installed. `scripts/check-licenses.test.mjs` covers the prefix review, a denied GPL
+  package, an unreviewed license and nested package discovery.
 - `postcss-selector-parser` is not present anywhere in the dependency tree or lockfile. The
   previously reported advisory therefore does not apply; the check is rerun by `bun audit`
   on every CI run so it cannot silently return.
@@ -260,6 +270,30 @@ All numbers below are laboratory measurements from this machine, not field data.
   scripts blocked.
 - Workflow negative test: a temporary workflow using `actions/checkout@v4` made
   `workflow:check` exit 1; removing it restored exit 0.
+- `bun audit` after the `mysql2` override: no advisories across 905 packages;
+  `bunx prisma validate` still passes.
+- `bun run licenses:check`: OK across 732 packages after nested-module scanning
+  (687 when only the hoisted tree was scanned).
+
+## Recorded evidence (2026-12-22)
+
+- `bun run check`: passed (format, strict lint, rule coverage, workflow,
+  security, licenses, docs, skills, design contracts, typecheck, architecture,
+  dead code, Bun tests and the production build with 132 generated pages).
+- `bun run test:e2e`: 67 passed, 5 skipped (performance gated by `PERF`, security
+  headers skipped on Firefox/WebKit by design) across Chromium, Firefox and
+  WebKit.
+- `bun run perf`: bundle budgets within limits and the production performance
+  test passed.
+- `bun run visual:update`: 13 candidates regenerated and inspected; no baseline
+  approved (EX-02).
+- `E2E_AUTH=1 bunx playwright test e2e/authenticated.spec.ts --project=chromium`:
+  19 passed after verifying the session in the dashboard layout.
+- Not run: `bun run lighthouse` (needs a separate Chrome binary).
+- Module system: 87 generation/resolution tests pass; generated SaaS and
+  minimal applications build; `starter doctor` passes on the foundation.
+  Profiles resolve to registry presets through `--profile`, and API route
+  wrappers re-export declared HTTP methods with a `requiresAuth` guard.
 
 ## Change control
 

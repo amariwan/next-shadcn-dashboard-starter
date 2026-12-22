@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { resolveModules } from '../../src/lib/modules/resolve';
 
-const FIXTURES = path.join(import.meta.dir, '../axvora-fixtures/modules');
+const FIXTURES = path.join(import.meta.dir, '../starter-fixtures/modules');
 
 function fixture(name: string): unknown {
   return JSON.parse(readFileSync(path.join(FIXTURES, `${name}.json`), 'utf8'));

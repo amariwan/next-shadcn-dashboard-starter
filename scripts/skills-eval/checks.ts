@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { scanArchitecture } from '../axvora/project';
+import { scanArchitecture } from '../starter/project';
 
 export interface EvalTask {
   id: string;

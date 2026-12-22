@@ -26,6 +26,11 @@ interface DataTableProps<TData extends RowData> extends React.ComponentProps<'di
    * Optional bounded scrolling mode. By default the table is content-sized and
    * the page scrolls; pass a CSS max-height to keep the header sticky inside a
    * dedicated scroll region.
+   *
+   * The header is only made sticky inside that bounded region. A page-level
+   * sticky header cannot work here: the horizontal scroll container needed for
+   * narrow viewports is also the sticky containing block, so a page offset
+   * would push the header over the first rows instead of keeping it visible.
    */
   maxHeight?: number | string;
 }
@@ -106,7 +111,7 @@ export function DataTable<TData extends RowData>({
             className='table-fixed'
             style={{ minWidth: table.getTotalSize() }}
           >
-            <TableHeader className={cn('sticky z-10', maxHeight ? 'top-0' : 'top-14')}>
+            <TableHeader className={cn(maxHeight && 'sticky top-0 z-10')}>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className='hover:bg-transparent'>
                   {headerGroup.headers.map((header) => {
@@ -204,7 +209,10 @@ export function DataTable<TData extends RowData>({
                 })
               ) : (
                 <TableRow className='hover:bg-transparent'>
-                  <TableCell colSpan={table.getAllColumns().length} className='h-56 text-center'>
+                  <TableCell
+                    colSpan={table.getVisibleLeafColumns().length}
+                    className='h-56 text-center'
+                  >
                     <div className='flex flex-col items-center justify-center gap-3'>
                       <div className='bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full'>
                         <Icons.search className='size-4' />

@@ -32,14 +32,20 @@ export async function GET(_request: NextRequest, { params }: Params) {
   try {
     const members = await listMembers(id);
     return NextResponse.json({
-      members: members.map((m) => ({
-        userId: m.user.id,
-        name: m.user.name,
-        email: m.user.email,
-        image: m.user.image,
-        role: m.role,
-        joinedAt: m.createdAt.toISOString()
-      }))
+      members: members.flatMap((m) =>
+        m.user
+          ? [
+              {
+                userId: m.user.id,
+                name: m.user.name,
+                email: m.user.email,
+                image: m.user.image,
+                role: m.role,
+                joinedAt: m.createdAt.toISOString()
+              }
+            ]
+          : []
+      )
     });
   } catch (error) {
     return toServiceErrorResponse(error);

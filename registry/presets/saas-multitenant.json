@@ -2,12 +2,30 @@
   "name": "saas-multitenant",
   "title": "Multi-tenant SaaS",
   "description": "Auth, workspaces, audit log, billing and notifications.",
-  "modules": ["dashboard", "auth", "workspaces", "audit-log", "billing", "notifications"],
+  "modules": [
+    "dashboard",
+    "auth",
+    "workspaces",
+    "audit-log",
+    "billing",
+    "notifications"
+  ],
   "appConfig": {
     "extensions": {
       "navigation": [
-        { "id": "workspace.list", "value": { "title": "Organizations", "order": 15 } }
+        {
+          "id": "workspace.list",
+          "value": {
+            "title": "Organizations",
+            "order": 15
+          }
+        }
       ]
     }
-  }
+  },
+  "profiles": [
+    "saas",
+    "admin",
+    "erp"
+  ]
 }

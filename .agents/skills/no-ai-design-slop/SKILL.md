@@ -1,16 +1,16 @@
 ---
 name: no-ai-design-slop
-description: Passive design-quality gate for AXVORA dashboard UI work. Use when creating, revising, or reviewing pages, components, tables, forms, dialogs, navigation, or empty states so generic defaults do not creep into the existing design direction.
+description: Passive design-quality gate for dashboard UI work. Use when creating, revising, or reviewing pages, components, tables, forms, dialogs, navigation, or empty states so generic defaults do not creep into the existing design direction.
 metadata:
-  author: MengTo (adapted by AXVORA)
+  author: MengTo (adapted for this starter)
   version: '1.0.0'
   license: MIT
   upstream: https://github.com/MengTo/Skills/blob/e822e1e038c94172ed35ecf986c81249795bb7a8/agent-skills/ui/no-ai-design-slop/SKILL.md
 ---
 
-# No AI Design Slop (AXVORA adaptation)
+# No AI Design Slop (starter adaptation)
 
-Act as a passive quality gate during UI work. Keep AXVORA's direction and the
+Act as a passive quality gate during UI work. Keep the starter's design direction and the
 dashboard's useful density; catch reflexive choices before they compound.
 
 ## Repository context
@@ -32,7 +32,7 @@ suspect when several of these are true:
 
 - it could be pasted into an unrelated product unchanged
 - it repeats a familiar generated-design pattern
-- it conflicts with the AXVORA tokens or nearby screens
+- it conflicts with the design tokens or nearby screens
 - it communicates no state, action, hierarchy, or brand meaning
 - it competes with content or makes the dashboard harder to scan
 
@@ -64,7 +64,7 @@ For every suspect element:
 4. If something is lost, make the smallest correction using the existing system.
 5. Add a replacement only when the interface needs one.
 
-## AXVORA-specific defaults to avoid
+## Project-specific defaults to avoid
 
 - stacking glow + gradient + glass + border + shadow on one surface
 - turning every dashboard block into an identical rounded card

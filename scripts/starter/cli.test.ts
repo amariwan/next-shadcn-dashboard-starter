@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { loadRegistry, registryProfiles } from './registry';
+import { APP_PROFILES } from '../../src/types/app';
 
 const REPO_ROOT = path.resolve(import.meta.dir, '../..');
-const CLI = path.join(REPO_ROOT, 'scripts/axvora/cli.ts');
+const CLI = path.join(REPO_ROOT, 'scripts/starter/cli.ts');
 const REGISTRY = path.join(REPO_ROOT, 'registry');
 
 interface CliJson {
@@ -24,7 +26,7 @@ interface CliRun {
 
 const roots: string[] = [];
 
-function tempDir(prefix = 'axvora-cli-'): string {
+function tempDir(prefix = 'starter-cli-'): string {
   const root = mkdtempSync(path.join(tmpdir(), prefix));
   roots.push(root);
   return root;
@@ -51,7 +53,7 @@ function createApp(
   preset: string,
   options: { modules?: string[]; registry?: string; name?: string } = {}
 ): { dir: string; result: CliRun } {
-  const dir = path.join(tempDir('axvora-app-'), options.name ?? 'app');
+  const dir = path.join(tempDir('starter-app-'), options.name ?? 'app');
   const args = ['create', dir, '--preset', preset];
   for (const module of options.modules ?? []) args.push('--module', module);
   if (options.registry) args.push('--registry', options.registry);
@@ -63,18 +65,18 @@ function readState(dir: string): {
   modules: Array<{ id: string; version: string }>;
   migrations: Array<{ id: string }>;
 } {
-  return JSON.parse(readFileSync(path.join(dir, '.axvora/state.json'), 'utf8')) as {
+  return JSON.parse(readFileSync(path.join(dir, '.starter/state.json'), 'utf8')) as {
     modules: Array<{ id: string; version: string }>;
     migrations: Array<{ id: string }>;
   };
 }
 
 function writeState(dir: string, state: unknown): void {
-  writeFileSync(path.join(dir, '.axvora/state.json'), `${JSON.stringify(state, null, 2)}\n`);
+  writeFileSync(path.join(dir, '.starter/state.json'), `${JSON.stringify(state, null, 2)}\n`);
 }
 
 function copyRegistry(): string {
-  const target = path.join(tempDir('axvora-registry-'), 'registry');
+  const target = path.join(tempDir('starter-registry-'), 'registry');
   cpSync(REGISTRY, target, { recursive: true });
   return target;
 }
@@ -86,7 +88,7 @@ afterEach(() => {
   }
 });
 
-describe('axvora create', () => {
+describe('starter create', () => {
   it('creates a minimal application without auth', () => {
     const { dir, result } = createApp('preset-minimal');
     expect(result.code).toBe(0);
@@ -140,7 +142,7 @@ describe('axvora create', () => {
         registry,
         '--json'
       ],
-      tempDir('axvora-scaffold-')
+      tempDir('starter-scaffold-')
     );
     expect(scaffold.code).toBe(0);
     expect(existsSync(path.join(registry, 'modules/inventory/module.json'))).toBe(true);
@@ -158,7 +160,7 @@ describe('axvora create', () => {
   });
 
   it('rejects a non-empty target without --force', () => {
-    const dir = tempDir('axvora-nonempty-');
+    const dir = tempDir('starter-nonempty-');
     writeFileSync(path.join(dir, 'keep.txt'), 'x');
     const result = runCli(['create', dir, '--json']);
     expect(result.code).toBe(1);
@@ -166,14 +168,51 @@ describe('axvora create', () => {
   });
 
   it('supports dry runs', () => {
-    const dir = path.join(tempDir('axvora-dry-'), 'app');
+    const dir = path.join(tempDir('starter-dry-'), 'app');
     const result = runCli(['create', dir, '--dry-run', '--json']);
     expect(result.code).toBe(0);
     expect(existsSync(dir)).toBe(false);
   });
 });
 
-describe('axvora module lifecycle', () => {
+describe('starter profiles', () => {
+  it('maps every application profile to exactly one composition preset', () => {
+    const profiles = registryProfiles(loadRegistry(REGISTRY));
+    expect(Object.keys(profiles).sort()).toEqual([...APP_PROFILES].sort());
+  });
+
+  it('creates an application from an application profile', () => {
+    const dir = path.join(tempDir('starter-app-'), 'analytics');
+    const result = runCli(['create', dir, '--profile', 'analytics', '--json']);
+    expect(result.code).toBe(0);
+    const ids = readState(dir).modules.map((module) => module.id).sort();
+    expect(ids).toEqual(['auth', 'dashboard', 'notifications']);
+  });
+
+  it('rejects an unknown profile with a usage error', () => {
+    const dir = path.join(tempDir('starter-app-'), 'unknown');
+    const result = runCli(['create', dir, '--profile', 'does-not-exist', '--json']);
+    expect(result.code).toBe(2);
+    expect(result.json?.errors[0]?.message).toContain('No preset composes');
+  });
+
+  it('rejects --profile together with --preset', () => {
+    const dir = path.join(tempDir('starter-app-'), 'both');
+    const result = runCli([
+      'create',
+      dir,
+      '--profile',
+      'saas',
+      '--preset',
+      'preset-minimal',
+      '--json'
+    ]);
+    expect(result.code).toBe(2);
+    expect(result.json?.errors[0]?.message).toContain('either --profile or --preset');
+  });
+});
+
+describe('starter module lifecycle', () => {
   it('adds and removes a module, updating generated routes', () => {
     const { dir } = createApp('preset-minimal');
     const added = runCli(['add', 'auth', '--registry', REGISTRY, '--json'], dir);
@@ -209,8 +248,8 @@ describe('axvora module lifecycle', () => {
     const forced = runCli(['remove', 'auth', '--force', '--registry', REGISTRY, '--json'], dir);
     expect(forced.code).toBe(0);
     expect(existsSync(session)).toBe(false);
-    const backups = existsSync(path.join(dir, '.axvora/backups'))
-      ? Bun.spawnSync({ cmd: ['find', path.join(dir, '.axvora/backups'), '-name', 'session.ts'] }).stdout.toString()
+    const backups = existsSync(path.join(dir, '.starter/backups'))
+      ? Bun.spawnSync({ cmd: ['find', path.join(dir, '.starter/backups'), '-name', 'session.ts'] }).stdout.toString()
       : '';
     expect(backups).toContain('session.ts');
   });
@@ -251,7 +290,7 @@ describe('axvora module lifecycle', () => {
   });
 });
 
-describe('axvora migrations and upgrades', () => {
+describe('starter migrations and upgrades', () => {
   it('applies pending migrations idempotently', () => {
     const { dir } = createApp('preset-ai-platform');
     const state = readState(dir);
@@ -295,14 +334,14 @@ describe('axvora migrations and upgrades', () => {
 
   it('moves the foundation lock forward', () => {
     const { dir } = createApp('preset-minimal');
-    const raw = JSON.parse(readFileSync(path.join(dir, '.axvora/state.json'), 'utf8')) as {
+    const raw = JSON.parse(readFileSync(path.join(dir, '.starter/state.json'), 'utf8')) as {
       foundation: { name: string; version: string; installedAt: string };
     };
     raw.foundation.version = '0.9.0';
     writeState(dir, raw);
     const result = runCli(['upgrade', '--foundation', '--registry', REGISTRY, '--json'], dir);
     expect(result.code).toBe(0);
-    const state = JSON.parse(readFileSync(path.join(dir, '.axvora/state.json'), 'utf8')) as {
+    const state = JSON.parse(readFileSync(path.join(dir, '.starter/state.json'), 'utf8')) as {
       foundation: { version: string };
     };
     expect(state.foundation.version).toBe('1.0.0');
@@ -317,7 +356,7 @@ describe('axvora migrations and upgrades', () => {
   });
 });
 
-describe('axvora CLI surface', () => {
+describe('starter CLI surface', () => {
   it('prints machine-readable JSON and explicit exit codes', () => {
     const unknown = runCli(['not-a-command', '--json']);
     expect(unknown.code).toBe(2);

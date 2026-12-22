@@ -1,5 +1,4 @@
 {
-  "$schema": "https://axvora.dev/schema/module-manifest.json",
   "id": "workspaces",
   "version": "1.2.0",
   "kind": "feature",
@@ -63,5 +62,5 @@
   "extensionPoints": [{ "id": "settings", "description": "Workspace settings panels." }],
   "tests": ["organization guard denies users without org.manage"],
   "tags": ["saas", "multi-tenant"],
-  "source": { "type": "registry", "registry": "axvora" }
+  "source": { "type": "registry", "registry": "starter" }
 }

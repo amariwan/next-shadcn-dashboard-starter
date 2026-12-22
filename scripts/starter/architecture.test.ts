@@ -7,7 +7,7 @@ import { scanArchitecture } from './project';
 const roots: string[] = [];
 
 function fixture(files: Record<string, string>): string {
-  const root = mkdtempSync(path.join(tmpdir(), 'axvora-arch-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'starter-arch-'));
   roots.push(root);
   for (const [relative, content] of Object.entries(files)) {
     const absolute = path.join(root, relative);
@@ -74,6 +74,16 @@ describe('architecture enforcement', () => {
       'src/modules/foo/routes/x/page.tsx': 'export default function Page() {\n  return <div />;\n}\n',
       'src/app/[locale]/dashboard/x/page.tsx':
         "export { default } from '@/modules/foo/routes/x/page';\n"
+    });
+    const report = scanArchitecture(root);
+    expect(report.ok).toBe(true);
+  });
+
+  it('ignores import-like text inside string literals', () => {
+    const root = fixture({
+      'src/modules/foo/index.ts': "export const foo = 'foo';\n",
+      'src/lib/assertion.test.ts':
+        "expect(content).toContain(\"export { default } from '@/modules/foo/secret';\");\n"
     });
     const report = scanArchitecture(root);
     expect(report.ok).toBe(true);

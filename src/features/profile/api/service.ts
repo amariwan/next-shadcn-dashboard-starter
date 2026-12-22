@@ -15,13 +15,11 @@ export async function updateUser({
   locale?: string;
 }) {
   const prisma = getOrgPrisma();
-  return prisma.user.update({
-    where: { id: userId },
-    data: {
+  return prisma.orm.User.where({ id: userId })
+    .select('id', 'name', 'email', 'role', 'image', 'locale')
+    .updateFirst({
       name,
       email,
       ...(locale !== undefined && { locale })
-    },
-    select: { id: true, name: true, email: true, role: true, image: true, locale: true }
-  });
+    });
 }

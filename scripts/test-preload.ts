@@ -1,8 +1,8 @@
-import { copyFileSync, rmSync } from 'node:fs';
+import { initializeDatabase } from './init-db.mjs';
 
 // Unit and integration tests create and delete rows. Run them against a
-// disposable copy so a bug in a test can never mutate the developer database.
+// disposable database built from migrations + seed so a bug in a test can never
+// mutate the developer database and no runtime database is committed.
 const TEST_DATABASE = 'prisma/test.db';
-rmSync(TEST_DATABASE, { force: true });
-copyFileSync('prisma/dev.db', TEST_DATABASE);
+initializeDatabase(TEST_DATABASE);
 process.env.DATABASE_URL = `file:./${TEST_DATABASE}`;

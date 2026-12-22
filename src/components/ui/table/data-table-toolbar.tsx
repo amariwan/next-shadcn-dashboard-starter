@@ -76,81 +76,79 @@ interface DataTableToolbarFilterProps<TData extends RowData> {
 function DataTableToolbarFilter<TData extends RowData>({
   column
 }: DataTableToolbarFilterProps<TData>) {
-  {
-    const columnMeta = column.columnDef.meta;
+  const columnMeta = column.columnDef.meta;
 
-    const onFilterRender = React.useCallback(() => {
-      if (!columnMeta?.variant) return null;
+  const onFilterRender = React.useCallback(() => {
+    if (!columnMeta?.variant) return null;
 
-      switch (columnMeta.variant) {
-        case 'text':
-          return (
-            <div key={column.id} className='relative'>
-              <Icons.search className='text-muted-foreground pointer-events-none absolute top-1/2 start-2 size-3.5 -translate-y-1/2' />
-              <Input
-                aria-label={columnMeta.label ?? column.id}
-                placeholder={columnMeta.placeholder ?? columnMeta.label}
-                value={(column.getFilterValue() as string) ?? ''}
-                onChange={(event) => column.setFilterValue(event.target.value)}
-                className='h-8 w-40 ps-7 lg:w-56'
-              />
-            </div>
-          );
-
-        case 'number':
-          return (
-            <div key={column.id} className='relative'>
-              <Input
-                aria-label={columnMeta.label ?? column.id}
-                type='number'
-                inputMode='numeric'
-                placeholder={columnMeta.placeholder ?? columnMeta.label}
-                value={(column.getFilterValue() as string) ?? ''}
-                onChange={(event) => column.setFilterValue(event.target.value)}
-                className={cn('h-8 w-[120px]', columnMeta.unit && 'pe-8')}
-              />
-              {columnMeta.unit && (
-                <span className='bg-accent text-muted-foreground absolute top-0 end-0 bottom-0 flex items-center rounded-e-md px-2 text-sm'>
-                  {columnMeta.unit}
-                </span>
-              )}
-            </div>
-          );
-
-        case 'range':
-          return <DataTableSliderFilter column={column} title={columnMeta.label ?? column.id} />;
-
-        case 'date':
-        case 'dateRange':
-          return (
-            <DataTableDateFilter
-              column={column}
-              title={columnMeta.label ?? column.id}
-              multiple={columnMeta.variant === 'dateRange'}
+    switch (columnMeta.variant) {
+      case 'text':
+        return (
+          <div key={column.id} className='relative'>
+            <Icons.search className='text-muted-foreground pointer-events-none absolute top-1/2 start-2 size-3.5 -translate-y-1/2' />
+            <Input
+              aria-label={columnMeta.label ?? column.id}
+              placeholder={columnMeta.placeholder ?? columnMeta.label}
+              value={(column.getFilterValue() as string) ?? ''}
+              onChange={(event) => column.setFilterValue(event.target.value)}
+              className='h-8 w-40 ps-7 lg:w-56'
             />
-          );
+          </div>
+        );
 
-        case 'select':
-        case 'multiSelect':
-          return (
-            <DataTableFacetedFilter
-              column={column}
-              title={columnMeta.label ?? column.id}
-              options={columnMeta.options ?? []}
-              multiple={columnMeta.variant === 'multiSelect'}
+      case 'number':
+        return (
+          <div key={column.id} className='relative'>
+            <Input
+              aria-label={columnMeta.label ?? column.id}
+              type='number'
+              inputMode='numeric'
+              placeholder={columnMeta.placeholder ?? columnMeta.label}
+              value={(column.getFilterValue() as string) ?? ''}
+              onChange={(event) => column.setFilterValue(event.target.value)}
+              className={cn('h-8 w-[120px]', columnMeta.unit && 'pe-8')}
             />
-          );
+            {columnMeta.unit && (
+              <span className='bg-accent text-muted-foreground absolute top-0 end-0 bottom-0 flex items-center rounded-e-md px-2 text-sm'>
+                {columnMeta.unit}
+              </span>
+            )}
+          </div>
+        );
 
-        // Boolean columns are filtered through the filter builder; the toolbar
-        // intentionally renders no inline control for them.
-        case 'boolean':
-          return null;
+      case 'range':
+        return <DataTableSliderFilter column={column} title={columnMeta.label ?? column.id} />;
 
-        default:
-          return null;
-      }
-    }, [column, columnMeta]);
+      case 'date':
+      case 'dateRange':
+        return (
+          <DataTableDateFilter
+            column={column}
+            title={columnMeta.label ?? column.id}
+            multiple={columnMeta.variant === 'dateRange'}
+          />
+        );
 
-    return onFilterRender();
-  }
+      case 'select':
+      case 'multiSelect':
+        return (
+          <DataTableFacetedFilter
+            column={column}
+            title={columnMeta.label ?? column.id}
+            options={columnMeta.options ?? []}
+            multiple={columnMeta.variant === 'multiSelect'}
+          />
+        );
+
+      // Boolean columns are filtered through the filter builder; the toolbar
+      // intentionally renders no inline control for them.
+      case 'boolean':
+        return null;
+
+      default:
+        return null;
+    }
+  }, [column, columnMeta]);
+
+  return onFilterRender();
 }

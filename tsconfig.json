@@ -42,7 +42,7 @@
     "node_modules",
     "scripts/arch-fixtures",
     "scripts/lint-fixtures",
-    "scripts/axvora/templates",
+    "scripts/starter/templates",
     "registry"
   ]
 }

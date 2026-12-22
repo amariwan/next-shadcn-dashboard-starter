@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { generateApiClient } from './openapi';
 
-const SPEC = path.join(import.meta.dir, '../axvora-fixtures/openapi/petstore.json');
+const SPEC = path.join(import.meta.dir, '../starter-fixtures/openapi/petstore.json');
 
 function spec(): unknown {
   return JSON.parse(readFileSync(SPEC, 'utf8'));

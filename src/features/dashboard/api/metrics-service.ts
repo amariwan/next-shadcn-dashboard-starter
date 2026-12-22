@@ -14,9 +14,11 @@ export async function getDashboardMetrics({
   const prisma = getOrgPrisma();
 
   // 1. User metrics
-  const userOrgCount = await prisma.organizationMembership.count({
-    where: { userId }
-  });
+  const userOrgCount = (
+    await prisma.orm.OrganizationMembership.where({ userId }).aggregate((aggregate) => ({
+      count: aggregate.count()
+    }))
+  ).count;
 
   // 2. Workspace metrics
   let totalMembers = 1;
@@ -25,30 +27,41 @@ export async function getDashboardMetrics({
 
   if (organizationId) {
     const [memberCount, inviteCount, auditCount] = await Promise.all([
-      prisma.organizationMembership.count({ where: { organizationId } }),
-      prisma.organizationInvitation.count({
-        where: { organizationId, acceptedAt: null }
-      }),
-      prisma.auditLog.count({ where: { organizationId } })
+      prisma.orm.OrganizationMembership.where({ organizationId }).aggregate((aggregate) => ({
+        count: aggregate.count()
+      })),
+      prisma.orm.OrganizationInvitation.where({ organizationId, acceptedAt: null }).aggregate(
+        (aggregate) => ({ count: aggregate.count() })
+      ),
+      prisma.orm.AuditLog.where({ organizationId }).aggregate((aggregate) => ({
+        count: aggregate.count()
+      }))
     ]);
 
-    totalMembers = memberCount;
-    pendingInvites = inviteCount;
-    auditEventCount = auditCount;
+    totalMembers = memberCount.count;
+    pendingInvites = inviteCount.count;
+    auditEventCount = auditCount.count;
   } else {
     // If no active org, count user's personal audit logs
-    auditEventCount = await prisma.auditLog.count({ where: { userId } });
+    auditEventCount = (
+      await prisma.orm.AuditLog.where({ userId }).aggregate((aggregate) => ({
+        count: aggregate.count()
+      }))
+    ).count;
   }
 
   // Calculate dynamic activity trend based on recent audit log count
-  const recentLogsCount = await prisma.auditLog.count({
-    where: {
-      ...(organizationId ? { organizationId } : { userId }),
-      createdAt: {
-        gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-      }
-    }
-  });
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const recent = organizationId
+    ? prisma.orm.AuditLog.where({ organizationId })
+    : prisma.orm.AuditLog.where({ userId });
+  const recentLogsCount = (
+    await recent
+      .where((log) => log.createdAt.gte(since))
+      .aggregate((aggregate) => ({
+        count: aggregate.count()
+      }))
+  ).count;
 
   const activityTrendPercent = Math.min(
     Math.round((recentLogsCount / Math.max(auditEventCount, 1)) * 100),

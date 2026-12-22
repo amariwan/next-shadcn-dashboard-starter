@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { generateComposition, generateRouteFiles } from './generate';
+import { generateComposition, generateRouteFiles, effectiveRoutes } from './generate';
 import { appConfigSchema } from './schema';
 import { parseManifest } from './resolve';
 import type { ModuleManifest } from './types';
@@ -181,7 +181,7 @@ describe('route generation', () => {
     const api = manifest({
       id: 'api-module',
       routes: [
-        { id: 'notifications-api', path: '/api/notifications', kind: 'api' },
+        { id: 'notifications-api', path: '/api/notifications', kind: 'api', methods: ['GET'] },
         { id: 'shell', path: '/dashboard', kind: 'layout' },
         { id: 'slot', path: '/dashboard', kind: 'parallel' }
       ]
@@ -192,6 +192,50 @@ describe('route generation', () => {
       'src/app/[locale]/dashboard/layout.tsx',
       'src/app/[locale]/dashboard/@slot/page.tsx'
     ]);
+    expect(files[0]?.content).toContain(
+      "export { GET } from '@/modules/api-module/routes/notifications-api/route';"
+    );
+  });
+
+  it('guards requiresAuth routes when the auth module is installed', () => {
+    const secured = manifest({
+      id: 'secured',
+      requires: ['auth'],
+      routes: [
+        {
+          id: 'secured-api',
+          path: '/api/secured',
+          kind: 'api',
+          requiresAuth: true,
+          methods: ['GET', 'POST']
+        },
+        { id: 'secured-page', path: '/dashboard/secured', kind: 'page', requiresAuth: true }
+      ]
+    });
+    const files = generateRouteFiles([auth, secured]);
+    const api = files.find((entry) => entry.path === 'src/app/api/secured/route.ts');
+    expect(api?.content).toContain("from '@/modules/auth/lib/session'");
+    expect(api?.content).toContain('status: 401');
+    expect(api?.content).toContain('export async function POST');
+    const page = files.find(
+      (entry) => entry.path === 'src/app/[locale]/dashboard/secured/page.tsx'
+    );
+    expect(page?.content).toContain('notFound()');
+    expect(page?.content).toContain('return Page(...args);');
+  });
+
+  it('reports api routes without methods and requiresAuth without auth', () => {
+    const broken = manifest({
+      id: 'broken',
+      routes: [
+        { id: 'no-methods', path: '/api/no-methods', kind: 'api' },
+        { id: 'no-auth', path: '/dashboard/no-auth', kind: 'page', requiresAuth: true }
+      ]
+    });
+    const { errors } = effectiveRoutes([broken]);
+    const joined = errors.join('\n');
+    expect(joined).toContain('must declare at least one HTTP method');
+    expect(joined).toContain('requires authentication');
   });
 });
 

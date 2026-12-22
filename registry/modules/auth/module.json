@@ -1,5 +1,4 @@
 {
-  "$schema": "https://axvora.dev/schema/module-manifest.json",
   "id": "auth",
   "version": "1.0.0",
   "kind": "feature",
@@ -40,5 +39,5 @@
   "extensionPoints": [{ "id": "provider", "description": "Swap the session provider implementation." }],
   "tests": ["session helper returns null without a secret"],
   "tags": ["core"],
-  "source": { "type": "registry", "registry": "axvora" }
+  "source": { "type": "registry", "registry": "starter" }
 }

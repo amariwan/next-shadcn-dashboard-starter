@@ -91,7 +91,7 @@ export interface FoundationLock {
   cliVersion?: string | undefined;
 }
 
-export interface AxvoraState {
+export interface StarterState {
   schemaVersion: 1;
   foundation: FoundationLock;
   modules: InstalledModuleRecord[];
@@ -123,4 +123,4 @@ export interface AppExtensionOverride {
 }
 
 /** Application-owned configuration; never overwritten by upgrades. */
-export type AxvoraAppConfig = z.infer<typeof appConfigSchema>;
+export type StarterAppConfig = z.infer<typeof appConfigSchema>;

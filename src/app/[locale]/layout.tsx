@@ -13,6 +13,7 @@ import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
+import { siteConfig } from '@/config/site';
 
 const META_THEME_COLORS = {
   light: '#ffffff',
@@ -29,11 +30,12 @@ export function generateStaticParams() {
 
 export function generateMetadata(): Metadata {
   return {
+    metadataBase: new URL(siteConfig.url),
     title: {
-      template: '%s | Next Shadcn Dashboard',
-      default: 'Next Shadcn Dashboard'
+      template: `%s | ${siteConfig.name}`,
+      default: siteConfig.name
     },
-    description: 'Modern, multi-tenant, localized Next.js 16 admin dashboard with shadcn/ui',
+    description: siteConfig.description,
     alternates: {
       canonical: '/',
       languages: {

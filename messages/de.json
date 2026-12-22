@@ -125,8 +125,10 @@
   "products": {
     "title": "Produkte",
     "description": "Verwalten Sie Produkte und den Katalogbestand.",
+    "image": "Bild",
     "addProduct": "Produkt hinzufügen",
     "name": "Name",
+    "searchPlaceholder": "Produkte suchen...",
     "category": "Kategorie",
     "price": "Preis",
     "descriptionLabel": "Beschreibung",
@@ -143,10 +145,12 @@
     "description": "Benutzerkonten und Systemberechtigungen verwalten.",
     "name": "Name",
     "email": "E-Mail",
+    "phone": "Telefon",
     "role": "Rolle",
     "createdAt": "Erstellt am",
     "status": "Status",
-    "actions": "Aktionen"
+    "actions": "Aktionen",
+    "searchPlaceholder": "Benutzer suchen..."
   },
   "workspaces": {
     "title": "Arbeitsbereiche",

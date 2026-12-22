@@ -29,76 +29,54 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
 
   beforeEach(async () => {
     // Clean up test data
-    await prisma.auditLog.deleteMany({
-      where: {
-        entityId: { startsWith: 'sec-test-' }
-      }
-    });
+    await prisma.orm.AuditLog.where((log) => log.entityId.like('sec-test-%')).deleteAll();
 
-    await prisma.organizationInvitation.deleteMany({
-      where: {
-        email: { contains: 'sec-test' }
-      }
-    });
+    await prisma.orm.OrganizationInvitation.where((invitation) =>
+      invitation.email.like('%sec-test%')
+    ).deleteAll();
 
-    await prisma.organizationMembership.deleteMany({
-      where: {
-        organization: { name: { startsWith: 'Security Hardening Org' } }
-      }
-    });
+    await prisma.orm.OrganizationMembership.where((membership) =>
+      membership.organization.some((organization) =>
+        organization.name.like('Security Hardening Org%')
+      )
+    ).deleteAll();
 
-    await prisma.organization.deleteMany({
-      where: {
-        name: { startsWith: 'Security Hardening Org' }
-      }
-    });
+    await prisma.orm.Organization.where((organization) =>
+      organization.name.like('Security Hardening Org%')
+    ).deleteAll();
 
-    await prisma.user.deleteMany({
-      where: {
-        email: { contains: 'sec-test-' }
-      }
-    });
+    await prisma.orm.User.where((user) => user.email.like('%sec-test-%')).deleteAll();
 
     // Create users
-    userOwnerA = await prisma.user.create({
-      data: {
-        email: `sec-test-owner-a-${Date.now()}@example.com`,
-        password: 'password',
-        name: 'Owner A'
-      }
+    userOwnerA = await prisma.orm.User.create({
+      email: `sec-test-owner-a-${Date.now()}@example.com`,
+      password: 'password',
+      name: 'Owner A'
     });
 
-    userAdminA = await prisma.user.create({
-      data: {
-        email: `sec-test-admin-a-${Date.now()}@example.com`,
-        password: 'password',
-        name: 'Admin A'
-      }
+    userAdminA = await prisma.orm.User.create({
+      email: `sec-test-admin-a-${Date.now()}@example.com`,
+      password: 'password',
+      name: 'Admin A'
     });
 
-    userMemberA = await prisma.user.create({
-      data: {
-        email: `sec-test-member-a-${Date.now()}@example.com`,
-        password: 'password',
-        name: 'Member A'
-      }
+    userMemberA = await prisma.orm.User.create({
+      email: `sec-test-member-a-${Date.now()}@example.com`,
+      password: 'password',
+      name: 'Member A'
     });
 
-    userOwnerB = await prisma.user.create({
-      data: {
-        email: `sec-test-owner-b-${Date.now()}@example.com`,
-        password: 'password',
-        name: 'Owner B'
-      }
+    userOwnerB = await prisma.orm.User.create({
+      email: `sec-test-owner-b-${Date.now()}@example.com`,
+      password: 'password',
+      name: 'Owner B'
     });
 
     // Authenticated user with NO organization memberships
-    userOrphan = await prisma.user.create({
-      data: {
-        email: `sec-test-orphan-${Date.now()}@example.com`,
-        password: 'password',
-        name: 'Orphan User'
-      }
+    userOrphan = await prisma.orm.User.create({
+      email: `sec-test-orphan-${Date.now()}@example.com`,
+      password: 'password',
+      name: 'Orphan User'
     });
 
     // Create Org A and Org B
@@ -113,20 +91,16 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
     });
 
     // Add Admin A and Member A to Org A
-    await prisma.organizationMembership.create({
-      data: {
-        organizationId: orgA.id,
-        userId: userAdminA.id,
-        role: 'admin'
-      }
+    await prisma.orm.OrganizationMembership.create({
+      organizationId: orgA.id,
+      userId: userAdminA.id,
+      role: 'admin'
     });
 
-    await prisma.organizationMembership.create({
-      data: {
-        organizationId: orgA.id,
-        userId: userMemberA.id,
-        role: 'member'
-      }
+    await prisma.orm.OrganizationMembership.create({
+      organizationId: orgA.id,
+      userId: userMemberA.id,
+      role: 'member'
     });
   });
 
@@ -286,15 +260,10 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
       expect(initialRename.name).toBe('Valid Name by Admin');
 
       // Demote userAdminA to member directly in database
-      await prisma.organizationMembership.update({
-        where: {
-          userId_organizationId: {
-            userId: userAdminA.id,
-            organizationId: orgA.id
-          }
-        },
-        data: { role: 'member' }
-      });
+      await prisma.orm.OrganizationMembership.where({
+        userId: userAdminA.id,
+        organizationId: orgA.id
+      }).updateFirst({ role: 'member' });
 
       // Subsequent admin calls by userAdminA must immediately fail
       await expect(
@@ -326,9 +295,12 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
         actorId: userOwnerA.id
       });
 
-      const initialOwners = await prisma.organizationMembership.count({
-        where: { organizationId: orgA.id, role: 'owner' }
-      });
+      const initialOwners = (
+        await prisma.orm.OrganizationMembership.where({
+          organizationId: orgA.id,
+          role: 'owner'
+        }).aggregate((aggregate) => ({ count: aggregate.count() }))
+      ).count;
       expect(initialOwners).toBe(2);
 
       // Concurrent removal: userOwnerA removes userAdminA, and userAdminA removes userOwnerA
@@ -356,9 +328,12 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
       expect(['Organization must keep at least one owner', 'Forbidden']).toContain(errMessage);
 
       // Check final state in database: exactly 1 owner MUST remain!
-      const finalOwners = await prisma.organizationMembership.count({
-        where: { organizationId: orgA.id, role: 'owner' }
-      });
+      const finalOwners = (
+        await prisma.orm.OrganizationMembership.where({
+          organizationId: orgA.id,
+          role: 'owner'
+        }).aggregate((aggregate) => ({ count: aggregate.count() }))
+      ).count;
       expect(finalOwners).toBe(1);
     });
 
@@ -401,9 +376,12 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
       ]).toContain(errMessage);
 
       // Exactly 1 owner must remain
-      const finalOwners = await prisma.organizationMembership.count({
-        where: { organizationId: orgA.id, role: 'owner' }
-      });
+      const finalOwners = (
+        await prisma.orm.OrganizationMembership.where({
+          organizationId: orgA.id,
+          role: 'owner'
+        }).aggregate((aggregate) => ({ count: aggregate.count() }))
+      ).count;
       expect(finalOwners).toBe(1);
     });
   });
@@ -463,12 +441,10 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
         // Expected failure
       }
 
-      const secEvents = await prisma.auditLog.findMany({
-        where: {
-          userId: userMemberA.id,
-          action: 'security:unauthorized_attempt'
-        }
-      });
+      const secEvents = await prisma.orm.AuditLog.where({
+        userId: userMemberA.id,
+        action: 'security:unauthorized_attempt'
+      }).all();
 
       expect(secEvents.length).toBeGreaterThanOrEqual(1);
       expect(secEvents[0]).toMatchObject({ action: 'security:unauthorized_attempt' });
@@ -486,12 +462,10 @@ describe('P2 - Security Hardening & Concurrency Tests', () => {
         // Expected failure
       }
 
-      const escalationEvents = await prisma.auditLog.findMany({
-        where: {
-          userId: userAdminA.id,
-          action: 'security:privilege_escalation'
-        }
-      });
+      const escalationEvents = await prisma.orm.AuditLog.where({
+        userId: userAdminA.id,
+        action: 'security:privilege_escalation'
+      }).all();
 
       expect(escalationEvents.length).toBeGreaterThanOrEqual(1);
     });

@@ -7,7 +7,7 @@ import { buildSbom } from './sbom';
 const roots: string[] = [];
 
 function fixture(): string {
-  const root = mkdtempSync(path.join(tmpdir(), 'axvora-sbom-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'starter-sbom-'));
   roots.push(root);
   writeFileSync(
     path.join(root, 'package.json'),
@@ -22,9 +22,9 @@ function fixture(): string {
       2
     )
   );
-  mkdirSync(path.join(root, '.axvora'), { recursive: true });
+  mkdirSync(path.join(root, '.starter'), { recursive: true });
   writeFileSync(
-    path.join(root, '.axvora/state.json'),
+    path.join(root, '.starter/state.json'),
     JSON.stringify({
       schemaVersion: 1,
       foundation: { name: 'foundation', version: '1.0.0', installedAt: '2026-01-01T00:00:00.000Z' },
@@ -59,9 +59,9 @@ describe('CycloneDX SBOM', () => {
     const names = sbom.components.map((component) => component.name);
     expect(names).toContain('next');
     expect(names).toContain('typescript');
-    expect(names).toContain('axvora-module-auth');
-    const module = sbom.components.find((component) => component.name === 'axvora-module-auth');
-    expect(module?.purl).toBe('pkg:generic/axvora/auth@1.0.0');
+    expect(names).toContain('starter-module-auth');
+    const module = sbom.components.find((component) => component.name === 'starter-module-auth');
+    expect(module?.purl).toBe('pkg:generic/starter/auth@1.0.0');
     expect(module?.hashes).toEqual([{ alg: 'SHA-256', content: 'abc123' }]);
     const next = sbom.components.find((component) => component.name === 'next');
     expect(next?.purl).toBe('pkg:npm/next@16.0.0');

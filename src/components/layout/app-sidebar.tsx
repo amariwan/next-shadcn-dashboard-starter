@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { UserAvatarProfile } from '@/components/user-avatar-profile';
 import { OrgSwitcher } from '@/features/organizations/components/org-switcher';
 import { navGroups } from '@/config/nav-config';
+import { siteConfig } from '@/config/site';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useFilteredNavGroups } from '@/hooks/use-nav';
 import { signOut } from 'next-auth/react';
@@ -97,8 +98,10 @@ export default function AppSidebar() {
                   <Icons.logo className='size-4' />
                 </div>
                 <div className='grid flex-1 text-left text-sm leading-tight'>
-                  <span className='truncate font-medium'>{t('dashboard')}</span>
-                  <span className='text-muted-foreground truncate text-xs'>Admin Panel</span>
+                  <span className='truncate font-medium'>{siteConfig.shortName}</span>
+                  <span className='text-muted-foreground truncate text-xs'>
+                    {siteConfig.tagline}
+                  </span>
                 </div>
               </Link>
             </SidebarMenuButton>

@@ -18,7 +18,7 @@ import { organizationKeys, organizationsQueryOptions } from '../api/queries';
 import { createOrganization } from '../api/service';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { toRoute, useRouter } from '@/i18n/navigation';
 import { useState } from 'react';
 import { z } from 'zod';
 
@@ -101,7 +101,9 @@ export function WorkspaceList() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <CreateWorkspaceDialog onCreated={(id) => router.push(`/dashboard/workspaces/${id}`)} />
+          <CreateWorkspaceDialog
+            onCreated={(id) => router.push(toRoute(`/dashboard/workspaces/${id}`))}
+          />
         </CardContent>
       </Card>
     );
@@ -110,7 +112,9 @@ export function WorkspaceList() {
   return (
     <div className='space-y-4'>
       <div className='flex justify-end'>
-        <CreateWorkspaceDialog onCreated={(id) => router.push(`/dashboard/workspaces/${id}`)} />
+        <CreateWorkspaceDialog
+          onCreated={(id) => router.push(toRoute(`/dashboard/workspaces/${id}`))}
+        />
       </div>
       <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
         {organizations.map((org) => (

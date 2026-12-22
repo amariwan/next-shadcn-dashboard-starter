@@ -41,9 +41,7 @@ async function handleForgotPassword(request: NextRequest) {
   }
 
   const prisma = getOrgPrisma();
-  const user = await prisma.user.findUnique({
-    where: { email: parsed.data.email.toLowerCase() }
-  });
+  const user = await prisma.orm.User.where({ email: parsed.data.email.toLowerCase() }).first();
 
   // Always return success to prevent email enumeration
   if (!user) {
@@ -51,17 +49,15 @@ async function handleForgotPassword(request: NextRequest) {
   }
 
   // Delete any existing reset tokens for this user
-  await prisma.verificationToken.deleteMany({
-    where: { identifier: user.email, token: { contains: 'reset-' } }
-  });
+  await prisma.orm.VerificationToken.where({ identifier: user.email })
+    .where((t) => t.token.like('%reset-%'))
+    .deleteAll();
 
   const token = `reset-${randomBytes(32).toString('hex')}`;
-  await prisma.verificationToken.create({
-    data: {
-      identifier: user.email,
-      token,
-      expires: new Date(Date.now() + RESET_TTL_MS)
-    }
+  await prisma.orm.VerificationToken.create({
+    identifier: user.email,
+    token,
+    expires: new Date(Date.now() + RESET_TTL_MS)
   });
 
   const resetUrl = `${getAppUrl()}/auth/reset-password/${token}`;
@@ -83,17 +79,13 @@ async function handleResetPassword(request: NextRequest) {
   }
 
   const prisma = getOrgPrisma();
-  const token = await prisma.verificationToken.findUnique({
-    where: { token: parsed.data.token }
-  });
+  const token = await prisma.orm.VerificationToken.where({ token: parsed.data.token }).first();
 
   if (!token || token.expires.getTime() < Date.now()) {
     return NextResponse.json({ error: 'Reset token is invalid or expired' }, { status: 404 });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email: token.identifier }
-  });
+  const user = await prisma.orm.User.where({ email: token.identifier }).first();
   if (!user) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
@@ -109,15 +101,10 @@ async function handleResetPassword(request: NextRequest) {
   const bcrypt = await import('bcryptjs');
   const newHash = await bcrypt.default.hash(parsed.data.password, 12);
 
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: user.id },
-      data: { password: newHash }
-    }),
-    prisma.verificationToken.delete({
-      where: { token: parsed.data.token }
-    })
-  ]);
+  await prisma.transaction(async (tx) => {
+    await tx.orm.User.where({ id: user.id }).updateFirst({ password: newHash });
+    await tx.orm.VerificationToken.where({ token: parsed.data.token }).deleteFirst();
+  });
 
   return NextResponse.json({ success: true });
 }

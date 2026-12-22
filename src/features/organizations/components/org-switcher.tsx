@@ -15,7 +15,7 @@ import { orgsEnabled } from '@/lib/orgs';
 import { cn } from '@/lib/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { toRoute, useRouter } from '@/i18n/navigation';
 import {
   activeOrgQueryOptions,
   organizationKeys,
@@ -131,7 +131,7 @@ export function OrgSwitcher() {
           New workspace
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={() => active && router.push(`/dashboard/workspaces/${active.id}`)}
+          onClick={() => active && router.push(toRoute(`/dashboard/workspaces/${active.id}`))}
         >
           <Icons.settings className='mr-2 h-4 w-4' />
           Manage workspaces

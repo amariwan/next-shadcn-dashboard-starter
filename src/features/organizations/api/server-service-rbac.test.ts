@@ -25,71 +25,49 @@ describe('Server Service RBAC & Security Enforcement', () => {
 
   beforeEach(async () => {
     // Clean up test data
-    await prisma.auditLog.deleteMany({
-      where: {
-        entityId: { startsWith: 'test-rbac-' }
-      }
-    });
+    await prisma.orm.AuditLog.where((log) => log.entityId.like('test-rbac-%')).deleteAll();
 
-    await prisma.organizationInvitation.deleteMany({
-      where: {
-        email: { contains: 'test-rbac' }
-      }
-    });
+    await prisma.orm.OrganizationInvitation.where((invitation) =>
+      invitation.email.like('%test-rbac%')
+    ).deleteAll();
 
-    await prisma.organizationMembership.deleteMany({
-      where: {
-        organization: { name: { startsWith: 'Test RBAC Org' } }
-      }
-    });
+    await prisma.orm.OrganizationMembership.where((membership) =>
+      membership.organization.some((organization) => organization.name.like('Test RBAC Org%'))
+    ).deleteAll();
 
-    await prisma.organization.deleteMany({
-      where: {
-        name: { startsWith: 'Test RBAC Org' }
-      }
-    });
+    await prisma.orm.Organization.where((organization) =>
+      organization.name.like('Test RBAC Org%')
+    ).deleteAll();
 
-    await prisma.user.deleteMany({
-      where: {
-        email: { contains: 'test-rbac-' }
-      }
-    });
+    await prisma.orm.User.where((user) => user.email.like('%test-rbac-%')).deleteAll();
 
     // Create test users
-    userOwnerA = await prisma.user.create({
-      data: {
-        email: `test-rbac-owner-a-${Date.now()}@example.com`,
-        password: 'hashed-password',
-        name: 'Owner User A',
-        role: 'user'
-      }
+    userOwnerA = await prisma.orm.User.create({
+      email: `test-rbac-owner-a-${Date.now()}@example.com`,
+      password: 'hashed-password',
+      name: 'Owner User A',
+      role: 'user'
     });
 
-    userAdminA = await prisma.user.create({
-      data: {
-        email: `test-rbac-admin-a-${Date.now()}@example.com`,
-        password: 'hashed-password',
-        name: 'Admin User A',
-        role: 'user'
-      }
+    userAdminA = await prisma.orm.User.create({
+      email: `test-rbac-admin-a-${Date.now()}@example.com`,
+      password: 'hashed-password',
+      name: 'Admin User A',
+      role: 'user'
     });
 
-    userMemberA = await prisma.user.create({
-      data: {
-        email: `test-rbac-member-a-${Date.now()}@example.com`,
-        password: 'hashed-password',
-        name: 'Member User A',
-        role: 'user'
-      }
+    userMemberA = await prisma.orm.User.create({
+      email: `test-rbac-member-a-${Date.now()}@example.com`,
+      password: 'hashed-password',
+      name: 'Member User A',
+      role: 'user'
     });
 
-    userOwnerB = await prisma.user.create({
-      data: {
-        email: `test-rbac-owner-b-${Date.now()}@example.com`,
-        password: 'hashed-password',
-        name: 'Owner User B',
-        role: 'user'
-      }
+    userOwnerB = await prisma.orm.User.create({
+      email: `test-rbac-owner-b-${Date.now()}@example.com`,
+      password: 'hashed-password',
+      name: 'Owner User B',
+      role: 'user'
     });
 
     // Create test organizations
@@ -104,20 +82,16 @@ describe('Server Service RBAC & Security Enforcement', () => {
     });
 
     // Add admin and member to Org A
-    await prisma.organizationMembership.create({
-      data: {
-        organizationId: orgA.id,
-        userId: userAdminA.id,
-        role: 'admin'
-      }
+    await prisma.orm.OrganizationMembership.create({
+      organizationId: orgA.id,
+      userId: userAdminA.id,
+      role: 'admin'
     });
 
-    await prisma.organizationMembership.create({
-      data: {
-        organizationId: orgA.id,
-        userId: userMemberA.id,
-        role: 'member'
-      }
+    await prisma.orm.OrganizationMembership.create({
+      organizationId: orgA.id,
+      userId: userMemberA.id,
+      role: 'member'
     });
   });
 
@@ -146,6 +120,7 @@ describe('Server Service RBAC & Security Enforcement', () => {
         invitationId: invite.id,
         actorId: userOwnerA.id
       });
+      if (!revoked) throw new Error('Expected invitation to be revoked');
       expect(revoked.id).toBe(invite.id);
     });
 
@@ -392,15 +367,10 @@ describe('Server Service RBAC & Security Enforcement', () => {
       expect(firstRename.name).toBe('Valid Admin Rename');
 
       // 2. Simulate demoting userAdminA in the database to member (e.g. from another session or admin action)
-      await prisma.organizationMembership.update({
-        where: {
-          userId_organizationId: {
-            userId: userAdminA.id,
-            organizationId: orgA.id
-          }
-        },
-        data: { role: 'member' }
-      });
+      await prisma.orm.OrganizationMembership.where({
+        userId: userAdminA.id,
+        organizationId: orgA.id
+      }).updateFirst({ role: 'member' });
 
       // 3. userAdminA immediately attempts another admin action without re-logging in.
       // Must be immediately rejected with Forbidden!

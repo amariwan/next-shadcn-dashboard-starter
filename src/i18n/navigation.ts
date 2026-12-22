@@ -15,3 +15,9 @@ export function toHref(url: string): AppHref {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- typed-routes boundary
   return url as AppHref;
 }
+
+/** Same boundary as {@link toHref}, for imperative `router.push`/`replace` calls. */
+export function toRoute(url: string): AppRoute {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- typed-routes boundary
+  return url as AppRoute;
+}

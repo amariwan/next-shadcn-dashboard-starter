@@ -65,18 +65,18 @@ not imported. No upstream script is executed. Each adapted skill keeps the
 upstream MIT `LICENSE.txt`, and `bun run skills:check` fails an adapted skill
 that drops it or pins a floating upstream revision.
 
-| Local skill            | Upstream path                                        | Local modification                                                                                                      | Decision |
-| ---------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------- |
-| `no-ai-design-slop`    | `agent-skills/ui/no-ai-design-slop/SKILL.md`         | Rewritten for AXVORA tokens, shadcn primitives, locale routes, Bun gates; removed generic catalog references            | Adapt    |
-| `audit-ai-design-slop` | `agent-skills/ui/audit-ai-design-slop/SKILL.md`      | Compact dashboard audit, repository evidence requirements, localization check                                           | Adapt    |
-| `animation-systems`    | `agent-skills/web-design/animation-systems/SKILL.md` | Replaced GSAP/Framer guidance with the installed `motion` package, repo reduced-motion policy and dashboard constraints | Adapt    |
+| Local skill            | Upstream path                                        | Local modification                                                                                                         | Decision |
+| ---------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `no-ai-design-slop`    | `agent-skills/ui/no-ai-design-slop/SKILL.md`         | Rewritten for the starter's design tokens, shadcn primitives, locale routes, Bun gates; removed generic catalog references | Adapt    |
+| `audit-ai-design-slop` | `agent-skills/ui/audit-ai-design-slop/SKILL.md`      | Compact dashboard audit, repository evidence requirements, localization check                                              | Adapt    |
+| `animation-systems`    | `agent-skills/web-design/animation-systems/SKILL.md` | Replaced GSAP/Framer guidance with the installed `motion` package, repo reduced-motion policy and dashboard constraints    | Adapt    |
 
 ### Evaluated but not adopted
 
-| Candidate                      | Why                                                                                                                                                                                                                                                       |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui/design-first-ui-prompting` | Useful prompt skeleton, but it targets standalone design/image generation. It overlaps `frontend-design` and does not affect this codebase workflow. Keep as an upstream reference only.                                                                  |
-| `web-design/beautiful-shadows` | The exact arbitrary Tailwind shadow utilities would bypass AXVORA's shadow tokens and encourage hardcoded values. The principle (layered neutral elevation, one strength per state) is already covered by `no-ai-design-slop`; do not copy the utilities. |
+| Candidate                      | Why                                                                                                                                                                                                                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui/design-first-ui-prompting` | Useful prompt skeleton, but it targets standalone design/image generation. It overlaps `frontend-design` and does not affect this codebase workflow. Keep as an upstream reference only.                                                                             |
+| `web-design/beautiful-shadows` | The exact arbitrary Tailwind shadow utilities would bypass the design system's shadow tokens and encourage hardcoded values. The principle (layered neutral elevation, one strength per state) is already covered by `no-ai-design-slop`; do not copy the utilities. |
 
 Additional MengTo skills were not imported. Most target WebGL, game, film,
 3D or standalone landing-page generation, which conflict with the dashboard's
@@ -86,7 +86,7 @@ performance and dependency constraints.
 
 1. Read the upstream `SKILL.md` at a new pinned commit; do not bulk-import.
 2. Diff it against the local adaptation.
-3. Update only rules that still fit this repository; keep AXVORA-specific
+3. Update only rules that still fit this repository; keep project-specific
    sections and the precedence rule.
 4. Update the pinned revision and modification notes in this document.
 5. Run `bun run skills:check`, `bun run docs:check` and `bun run check`.

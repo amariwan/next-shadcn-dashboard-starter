@@ -21,12 +21,16 @@ export const extensionPointIdSchema = z.enum([
   'provider'
 ]);
 
+export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'] as const;
+
 export const routeContributionSchema = z.object({
   id: idSchema,
   path: z.string().min(1).startsWith('/'),
   kind: z.enum(['page', 'layout', 'api', 'parallel']),
   requiresAuth: z.boolean().optional(),
-  featureId: idSchema.optional()
+  featureId: idSchema.optional(),
+  /** Required for `api` routes: the HTTP methods the module's route exports. */
+  methods: z.array(z.enum(HTTP_METHODS)).min(1).optional()
 });
 
 export const navContributionSchema = z.object({

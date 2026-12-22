@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import type { AxvoraState, FoundationLock, InstalledModuleRecord } from './types';
+import type { StarterState, FoundationLock, InstalledModuleRecord } from './types';
 
 const installedModuleSchema = z.object({
   id: z.string().min(1),
@@ -51,7 +51,7 @@ const stateSchema = z.object({
     .default([])
 });
 
-export const DEFAULT_STATE_PATH = '.axvora/state.json';
+export const DEFAULT_STATE_PATH = '.starter/state.json';
 
 export function getStatePath(root = process.cwd()): string {
   return path.join(root, DEFAULT_STATE_PATH);
@@ -70,7 +70,7 @@ export function readFoundationLock(root = process.cwd()): FoundationLock {
   };
 }
 
-export function createDefaultState(root = process.cwd()): AxvoraState {
+export function createDefaultState(root = process.cwd()): StarterState {
   const foundation = readFoundationLock(root);
   foundation.installedAt = new Date().toISOString();
   return {
@@ -83,20 +83,20 @@ export function createDefaultState(root = process.cwd()): AxvoraState {
   };
 }
 
-export function readState(root = process.cwd()): AxvoraState {
+export function readState(root = process.cwd()): StarterState {
   const file = getStatePath(root);
   if (!existsSync(file)) return createDefaultState(root);
   const raw = JSON.parse(readFileSync(file, 'utf8')) as unknown;
   const parsed = stateSchema.safeParse(raw);
   if (!parsed.success) {
     throw new Error(
-      `Invalid AXVORA state at ${file}: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`
+      `Invalid Starter state at ${file}: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`
     );
   }
   return parsed.data;
 }
 
-export function writeState(root = process.cwd(), state: AxvoraState): void {
+export function writeState(root = process.cwd(), state: StarterState): void {
   const file = getStatePath(root);
   mkdirSync(path.dirname(file), { recursive: true });
   const parsed = stateSchema.parse(state);
@@ -104,22 +104,22 @@ export function writeState(root = process.cwd(), state: AxvoraState): void {
 }
 
 export function upsertInstalledModule(
-  state: AxvoraState,
+  state: StarterState,
   record: InstalledModuleRecord
-): AxvoraState {
+): StarterState {
   const modules = state.modules.filter((m) => m.id !== record.id);
   modules.push(record);
   modules.sort((a, b) => a.id.localeCompare(b.id));
   return { ...state, modules };
 }
 
-export function removeInstalledModule(state: AxvoraState, moduleId: string): AxvoraState {
+export function removeInstalledModule(state: StarterState, moduleId: string): StarterState {
   return { ...state, modules: state.modules.filter((m) => m.id !== moduleId) };
 }
 
 export function recordHistory(
-  state: AxvoraState,
-  entry: AxvoraState['history'][number]
-): AxvoraState {
+  state: StarterState,
+  entry: StarterState['history'][number]
+): StarterState {
   return { ...state, history: [...state.history, entry] };
 }

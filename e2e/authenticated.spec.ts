@@ -53,7 +53,13 @@ test.describe('authentication', () => {
 
 test.describe('authorization', () => {
   test('unauthenticated API requests are rejected with 401', async ({ request }) => {
-    for (const endpoint of [API.organizations, API.auditLogs, API.dashboardMetrics]) {
+    for (const endpoint of [
+      API.organizations,
+      API.auditLogs,
+      API.dashboardMetrics,
+      API.users,
+      API.products
+    ]) {
       const response = await request.get(endpoint);
       expect(response.status(), endpoint).toBe(401);
     }
@@ -65,6 +71,8 @@ test.describe('authorization', () => {
     expect(organizations.status()).toBe(200);
     const metrics = await page.request.get(API.dashboardMetrics);
     expect(metrics.status()).toBe(200);
+    const users = await page.request.get(API.users);
+    expect(users.status()).toBe(200);
   });
 
   test('admin can reach the audit log route', async ({ page }) => {

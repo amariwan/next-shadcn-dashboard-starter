@@ -10,9 +10,7 @@ export async function GET(request: NextRequest) {
   }
 
   const prisma = getOrgPrisma();
-  const verificationToken = await prisma.verificationToken.findUnique({
-    where: { token }
-  });
+  const verificationToken = await prisma.orm.VerificationToken.where({ token }).first();
 
   if (
     !verificationToken ||
@@ -23,7 +21,7 @@ export async function GET(request: NextRequest) {
   }
 
   const email = verificationToken.identifier.replace('verify-', '');
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.orm.User.where({ email }).first();
   if (!user) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
@@ -32,13 +30,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, alreadyVerified: true });
   }
 
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: user.id },
-      data: { emailVerified: new Date() }
-    }),
-    prisma.verificationToken.delete({ where: { token } })
-  ]);
+  await prisma.transaction(async (tx) => {
+    await tx.orm.User.where({ id: user.id }).updateFirst({ emailVerified: new Date() });
+    await tx.orm.VerificationToken.where({ token }).deleteFirst();
+  });
 
   return NextResponse.json({ success: true });
 }

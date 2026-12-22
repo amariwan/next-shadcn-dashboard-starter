@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "axvora": "axvora"
+    "starter": "starter"
   },
   "dependencies": {
     "next": "^16.0.0",

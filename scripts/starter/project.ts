@@ -34,8 +34,8 @@ import {
   writeState
 } from '../../src/lib/modules/state';
 import type {
-  AxvoraAppConfig,
-  AxvoraState,
+  StarterAppConfig,
+  StarterState,
   InstalledModuleRecord,
   ModuleManifest
 } from '../../src/lib/modules/types';
@@ -52,9 +52,9 @@ import {
 
 export const FOUNDATION_NAME = 'next-shadcn-dashboard-starter';
 export const CLI_VERSION = '1.0.0';
-export const PROJECT_CONFIG_FILE = 'axvora.config.json';
-export const GENERATED_INDEX = '.axvora/generated.json';
-export const MODULE_SNAPSHOT_DIR = '.axvora/modules';
+export const PROJECT_CONFIG_FILE = 'starter.config.json';
+export const GENERATED_INDEX = '.starter/generated.json';
+export const MODULE_SNAPSHOT_DIR = '.starter/modules';
 
 export const FOUNDATION_ROOT = path.resolve(import.meta.dir, '../..');
 
@@ -68,8 +68,8 @@ export const PROVIDER_CATALOG: Record<string, ProviderBinding> = {
 export interface ProjectContext {
   root: string;
   registry: RegistryLoad;
-  state: AxvoraState;
-  config: AxvoraAppConfig;
+  state: StarterState;
+  config: StarterAppConfig;
 }
 
 export interface ProjectOptions {
@@ -104,7 +104,7 @@ export function foundationVersion(): string {
 
 export function findRegistryRoot(start: string, explicit?: string): string {
   if (explicit) return path.resolve(explicit);
-  if (process.env.AXVORA_REGISTRY) return path.resolve(process.env.AXVORA_REGISTRY);
+  if (process.env.Starter_REGISTRY) return path.resolve(process.env.Starter_REGISTRY);
   let current = path.resolve(start);
   for (;;) {
     if (existsSync(path.join(current, 'registry', 'registry.json'))) {
@@ -117,21 +117,21 @@ export function findRegistryRoot(start: string, explicit?: string): string {
   throw new Error('Could not find registry/registry.json; pass --registry <path>');
 }
 
-export function readAppConfig(root: string): AxvoraAppConfig {
+export function readAppConfig(root: string): StarterAppConfig {
   const file = path.join(root, PROJECT_CONFIG_FILE);
   if (!existsSync(file)) return appConfigSchema.parse({});
   const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
   return appConfigSchema.parse(parsed);
 }
 
-export function writeAppConfig(root: string, config: AxvoraAppConfig): void {
+export function writeAppConfig(root: string, config: StarterAppConfig): void {
   const file = path.join(root, PROJECT_CONFIG_FILE);
   writeFileSync(file, `${JSON.stringify(appConfigSchema.parse(config), null, 2)}\n`, 'utf8');
 }
 
 export function loadProject(root: string, registryRoot?: string): ProjectContext {
   if (!existsSync(path.join(root, 'package.json'))) {
-    throw new Error(`Not an Axvora project (missing package.json): ${root}`);
+    throw new Error(`Not an Starter project (missing package.json): ${root}`);
   }
   return {
     root,
@@ -583,7 +583,7 @@ export function upgradeFoundationVersion(
     };
   }
   if (!options.dryRun) {
-    const next: AxvoraState = {
+    const next: StarterState = {
       ...project.state,
       foundation: { ...project.state.foundation, version: to },
       history: [
@@ -884,7 +884,7 @@ export function regenerate(
       path: file.path,
       content: file.content,
       expectedHash: expected.get(file.path) ?? null,
-      owner: 'axvora:generated'
+      owner: 'starter:generated'
     });
   }
   const stale: string[] = [];
@@ -897,7 +897,7 @@ export function regenerate(
       kind: 'delete',
       path: file,
       expectedHash: expected.get(file) ?? '',
-      owner: 'axvora:generated'
+      owner: 'starter:generated'
     });
   }
   operations.push({
@@ -905,7 +905,7 @@ export function regenerate(
     path: GENERATED_INDEX,
     content: `${JSON.stringify({ files: [...next.entries()].map(([file, hash]) => ({ path: file, hash })) }, null, 2)}\n`,
     expectedHash: hashFile(path.join(root, GENERATED_INDEX)),
-    owner: 'axvora:generated'
+    owner: 'starter:generated'
   });
 
   const transaction = applyTransaction(operations, {
@@ -964,9 +964,32 @@ function listSourceFiles(root: string, dir = 'src'): string[] {
   return files.sort();
 }
 
+function declaredModuleExports(root: string): Map<string, Set<string>> {
+  const declared = new Map<string, Set<string>>();
+  const modulesDir = path.join(root, MODULE_SNAPSHOT_DIR);
+  if (!existsSync(modulesDir)) return declared;
+  for (const id of readdirSync(modulesDir)) {
+    const manifestPath = path.join(modulesDir, id, 'module.json');
+    if (!existsSync(manifestPath)) continue;
+    try {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { exports?: unknown };
+      if (Array.isArray(manifest.exports)) {
+        declared.set(
+          id,
+          new Set(manifest.exports.filter((entry): entry is string => typeof entry === 'string'))
+        );
+      }
+    } catch {
+      // A malformed snapshot is reported elsewhere; fall back to index-only.
+    }
+  }
+  return declared;
+}
+
 export function scanArchitecture(root: string): ArchitectureReport {
   const files = listSourceFiles(root);
   const issues: ArchitectureIssue[] = [];
+  const publicExports = declaredModuleExports(root);
   const imports = new Map<string, ImportEdge[]>();
   for (const file of files) {
     const content = readFileSync(path.join(root, file), 'utf8');
@@ -977,12 +1000,19 @@ export function scanArchitecture(root: string): ArchitectureReport {
     const content = readFileSync(path.join(root, file), 'utf8');
     const isClient = /^\s*['"]use client['"]/m.test(content.split('\n').slice(0, 3).join('\n'));
     for (const edge of edges) {
-      // Module isolation: external importers may only use a module's public index.
+      // Module isolation: external importers may only use the public
+      // entrypoints the module declares (index plus manifest `exports`).
       const moduleMatch = /^@\/modules\/([^/]+)(\/.*)?$/.exec(edge.specifier);
       if (moduleMatch) {
-        const [, moduleId, rest] = moduleMatch;
+        const moduleId = moduleMatch[1] ?? '';
+        const rest = moduleMatch[2];
         const inside = file.startsWith(`src/modules/${moduleId}/`);
-        const isPublic = !rest || rest === '/index' || rest.startsWith('/index.');
+        const declared = publicExports.get(moduleId);
+        const isPublic =
+          !rest ||
+          rest === '/index' ||
+          rest.startsWith('/index.') ||
+          declared?.has(edge.specifier) === true;
         // Generated App Router wrappers are the only sanctioned deep import.
         const isRouteWrapper =
           file.startsWith('src/app/') &&
@@ -1011,18 +1041,51 @@ export function scanArchitecture(root: string): ArchitectureReport {
   return { ok: issues.length === 0, issues };
 }
 
+function usesGeneratedComposition(root: string): boolean {
+  return listSourceFiles(root).some((file) =>
+    /from\s+['"]@\/generated\//.test(readFileSync(path.join(root, file), 'utf8'))
+  );
+}
+
 function parseImports(content: string): string[] {
   const specifiers = new Set<string>();
   const regex = /(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
   let match: RegExpExecArray | null = regex.exec(content);
   while (match) {
     const specifier = match[1];
-    if (specifier && (specifier.startsWith('.') || specifier.startsWith('@/'))) {
+    // Ignore import-like text inside string literals (for example, test
+    // assertions that compare generated import statements).
+    if (
+      specifier &&
+      !isInsideStringLiteral(content, match.index) &&
+      (specifier.startsWith('.') || specifier.startsWith('@/'))
+    ) {
       specifiers.add(specifier);
     }
     match = regex.exec(content);
   }
   return [...specifiers];
+}
+
+function isInsideStringLiteral(content: string, index: number): boolean {
+  const lineStart = content.lastIndexOf('\n', index) + 1;
+  const prefix = content.slice(lineStart, index);
+  let openQuote: string | null = null;
+
+  for (let i = 0; i < prefix.length; i++) {
+    const character = prefix[i];
+    if (character === '\\') {
+      i++;
+      continue;
+    }
+    if (openQuote) {
+      if (character === openQuote) openQuote = null;
+    } else if (character === "'" || character === '"' || character === '`') {
+      openQuote = character;
+    }
+  }
+
+  return openQuote !== null;
 }
 
 function resolveImport(root: string, fromFile: string, specifier: string): string | null {
@@ -1095,19 +1158,27 @@ export function doctor(project: ProjectContext): DoctorReport {
   const expected = new Map(
     [...composition.files, ...generateRouteFiles(manifests, project.config)].map((file) => [file.path, hashContent(file.content)])
   );
+  const requiresGeneratedComposition = usesGeneratedComposition(root);
   for (const [file, hash] of expected) {
     const absolute = path.join(root, file);
-    if (!existsSync(absolute)) generated.push({ path: file, status: 'missing' });
-    else if (hashFile(absolute) !== hash) generated.push({ path: file, status: 'stale' });
+    if (!existsSync(absolute)) {
+      if (requiresGeneratedComposition) generated.push({ path: file, status: 'missing' });
+      continue;
+    }
+    if (hashFile(absolute) !== hash) generated.push({ path: file, status: 'stale' });
     else generated.push({ path: file, status: 'current' });
   }
   for (const entry of generated) {
-    if (entry.status === 'missing') errors.push(`Generated file missing: ${entry.path} (run axvora generate)`);
-    if (entry.status === 'stale') warnings.push(`Generated file out of date: ${entry.path} (run axvora generate)`);
+    if (entry.status === 'missing') {
+      errors.push(`Generated file missing: ${entry.path} (run starter generate)`);
+    }
+    if (entry.status === 'stale') {
+      warnings.push(`Generated file out of date: ${entry.path} (run starter generate)`);
+    }
   }
   for (const file of index.files) {
     if (!expected.has(file.path) && existsSync(path.join(root, file.path))) {
-      warnings.push(`Stale generated file: ${file.path} (run axvora generate)`);
+      warnings.push(`Stale generated file: ${file.path} (run starter generate)`);
     }
   }
 
@@ -1241,13 +1312,12 @@ export function createProject(
     mkdirSync(path.dirname(absolute), { recursive: true });
     writeFileSync(absolute, file.content, 'utf8');
   }
-  const initialConfig: AxvoraAppConfig = appConfigSchema.parse({
-    $schema: 'https://axvora.dev/schema/app-config.json',
+  const initialConfig: StarterAppConfig = appConfigSchema.parse({
     ...preset.appConfig
   });
   writeAppConfig(root, initialConfig);
 
-  const state: AxvoraState = {
+  const state: StarterState = {
     schemaVersion: 1,
     foundation: {
       name: FOUNDATION_NAME,
@@ -1335,12 +1405,11 @@ export function scaffoldModule(
   const routePath = input.route ?? `/dashboard/${input.id}`;
   const capability = input.capability ?? input.id;
   const manifest = {
-    $schema: 'https://axvora.dev/schema/module-manifest.json',
     id: input.id,
     version: '1.0.0',
     kind: 'feature',
     name: input.title,
-    description: `${input.title} module generated by AXVORA.`,
+    description: `${input.title} module generated by Starter.`,
     foundation: {
       name: FOUNDATION_NAME,
       compatibleRange: '^1.0.0',
@@ -1371,16 +1440,16 @@ export function scaffoldModule(
     extensionPoints: [],
     tests: [`${input.title} page renders`],
     tags: ['generated'],
-    source: { type: 'registry', registry: 'axvora' }
+    source: { type: 'registry', registry: 'starter' }
   };
   const index = registry.index;
   const item = {
     name: input.id,
     type: 'registry:block',
     title: input.title,
-    description: `${input.title} module generated by AXVORA.`,
+    description: `${input.title} module generated by Starter.`,
     version: '1.0.0',
-    registryDependencies: ['@axvora/dashboard@1.0.0'],
+    registryDependencies: ['@starter/dashboard@1.0.0'],
     files: [
       { path: `modules/${input.id}/files/index.ts`, target: `src/modules/${input.id}/index.ts`, type: 'registry:file' },
       {
@@ -1389,7 +1458,7 @@ export function scaffoldModule(
         type: 'registry:file'
       }
     ],
-    meta: { axvora: { kind: 'module', manifest: `modules/${input.id}/module.json` } }
+    meta: { starter: { kind: 'module', manifest: `modules/${input.id}/module.json` } }
   };
   const created: string[] = [];
   mkdirSync(path.join(filesDir, 'routes', routeId), { recursive: true });
@@ -1403,7 +1472,7 @@ export function scaffoldModule(
   created.push(path.relative(registry.root, path.join(filesDir, 'index.ts')));
   writeFileSync(
     path.join(filesDir, 'routes', routeId, 'page.tsx'),
-    `export default function ${pascal(input.id)}Page() {\n  return (\n    <div className='flex flex-col gap-2'>\n      <h1 className='text-2xl font-semibold'>${input.title}</h1>\n      <p className='text-muted-foreground'>Generated by AXVORA.</p>\n    </div>\n  );\n}\n`,
+    `export default function ${pascal(input.id)}Page() {\n  return (\n    <div className='flex flex-col gap-2'>\n      <h1 className='text-2xl font-semibold'>${input.title}</h1>\n      <p className='text-muted-foreground'>Generated by the module system.</p>\n    </div>\n  );\n}\n`,
     'utf8'
   );
   created.push(path.relative(registry.root, path.join(filesDir, 'routes', routeId, 'page.tsx')));
@@ -1450,7 +1519,7 @@ function pruneEmptyParents(root: string, files: string[]): void {
 
 /** Measures the hot paths on a disposable project; never touches the caller's tree. */
 export function benchmark(registryRoot?: string): BenchmarkResult {
-  const temp = mkdtempSync(path.join(tmpdir(), 'axvora-bench-'));
+  const temp = mkdtempSync(path.join(tmpdir(), 'starter-bench-'));
   const effectiveRegistry = registryRoot ?? findRegistryRoot(FOUNDATION_ROOT);
   try {
     const target = path.join(temp, 'app');

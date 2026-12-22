@@ -21,13 +21,11 @@ export async function getDashboardLayout({
 }): Promise<{ layout: DashboardLayoutData; isDefault: boolean }> {
   const prisma = getOrgPrisma();
 
-  const stored = await prisma.dashboardLayout.findFirst({
-    where: {
-      userId,
-      organizationId: organizationId ?? null,
-      dashboardId
-    }
-  });
+  const stored = await prisma.orm.DashboardLayout.where({
+    userId,
+    organizationId: organizationId ?? null,
+    dashboardId
+  }).first();
 
   if (!stored) {
     return {
@@ -83,29 +81,22 @@ export async function saveDashboardLayout({
   const layoutString = JSON.stringify(layoutData);
 
   // Find existing record
-  const existing = await prisma.dashboardLayout.findFirst({
-    where: {
-      userId,
-      organizationId: organizationId ?? null,
-      dashboardId
-    }
-  });
+  const existing = await prisma.orm.DashboardLayout.where({
+    userId,
+    organizationId: organizationId ?? null,
+    dashboardId
+  }).first();
 
   if (existing) {
-    await prisma.dashboardLayout.update({
-      where: { id: existing.id },
-      data: {
-        layout: layoutString
-      }
+    await prisma.orm.DashboardLayout.where({ id: existing.id }).updateFirst({
+      layout: layoutString
     });
   } else {
-    await prisma.dashboardLayout.create({
-      data: {
-        userId,
-        organizationId: organizationId ?? null,
-        dashboardId,
-        layout: layoutString
-      }
+    await prisma.orm.DashboardLayout.create({
+      userId,
+      organizationId: organizationId ?? null,
+      dashboardId,
+      layout: layoutString
     });
   }
 
@@ -126,13 +117,11 @@ export async function resetDashboardLayout({
 }): Promise<DashboardLayoutData> {
   const prisma = getOrgPrisma();
 
-  await prisma.dashboardLayout.deleteMany({
-    where: {
-      userId,
-      organizationId: organizationId ?? null,
-      dashboardId
-    }
-  });
+  await prisma.orm.DashboardLayout.where({
+    userId,
+    organizationId: organizationId ?? null,
+    dashboardId
+  }).deleteAll();
 
   return widgetRegistry.getDefaultLayout();
 }

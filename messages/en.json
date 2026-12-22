@@ -125,8 +125,10 @@
   "products": {
     "title": "Products",
     "description": "Manage products and catalog inventory.",
+    "image": "Image",
     "addProduct": "Add Product",
     "name": "Name",
+    "searchPlaceholder": "Search products...",
     "category": "Category",
     "price": "Price",
     "descriptionLabel": "Description",
@@ -143,10 +145,12 @@
     "description": "Manage user accounts and system permissions.",
     "name": "Name",
     "email": "Email",
+    "phone": "Phone",
     "role": "Role",
     "createdAt": "Created At",
     "status": "Status",
-    "actions": "Actions"
+    "actions": "Actions",
+    "searchPlaceholder": "Search users..."
   },
   "workspaces": {
     "title": "Workspaces",

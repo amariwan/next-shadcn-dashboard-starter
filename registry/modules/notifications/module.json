@@ -1,5 +1,4 @@
 {
-  "$schema": "https://axvora.dev/schema/module-manifest.json",
   "id": "notifications",
   "version": "1.1.0",
   "kind": "feature",
@@ -18,7 +17,7 @@
   "exports": ["@/modules/notifications"],
   "routes": [
     { "id": "notifications", "path": "/dashboard/notifications", "kind": "page", "requiresAuth": true },
-    { "id": "notifications-api", "path": "/api/notifications", "kind": "api", "requiresAuth": true }
+    { "id": "notifications-api", "path": "/api/notifications", "kind": "api", "requiresAuth": true, "methods": ["GET"] }
   ],
   "navigation": [
     {
@@ -49,5 +48,5 @@
   "extensionPoints": [{ "id": "settings", "description": "Notification preference panels." }],
   "tests": ["API route responds with an empty list"],
   "tags": ["core"],
-  "source": { "type": "registry", "registry": "axvora" }
+  "source": { "type": "registry", "registry": "starter" }
 }

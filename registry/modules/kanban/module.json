@@ -1,5 +1,4 @@
 {
-  "$schema": "https://axvora.dev/schema/module-manifest.json",
   "id": "kanban",
   "version": "1.0.0",
   "kind": "feature",
@@ -38,5 +37,5 @@
   "extensionPoints": [{ "id": "dashboard.widgets", "description": "Kanban summary widget." }],
   "tests": ["columns render in order"],
   "tags": ["productivity"],
-  "source": { "type": "registry", "registry": "axvora" }
+  "source": { "type": "registry", "registry": "starter" }
 }

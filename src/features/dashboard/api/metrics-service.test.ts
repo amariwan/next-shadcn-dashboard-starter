@@ -11,18 +11,12 @@ describe('Dashboard Metrics Aggregation Service', () => {
 
   beforeEach(async () => {
     // Clean up test data
-    await prisma.user.deleteMany({
-      where: {
-        email: { contains: 'test-metrics-' }
-      }
-    });
+    await prisma.orm.User.where((user) => user.email.like('%test-metrics-%')).deleteAll();
 
-    user = await prisma.user.create({
-      data: {
-        email: `test-metrics-${Date.now()}@example.com`,
-        password: 'password',
-        name: 'Metrics Test User'
-      }
+    user = await prisma.orm.User.create({
+      email: `test-metrics-${Date.now()}@example.com`,
+      password: 'password',
+      name: 'Metrics Test User'
     });
 
     org = await createOrganization({
@@ -33,15 +27,13 @@ describe('Dashboard Metrics Aggregation Service', () => {
 
   it('aggregates live workspace metrics accurately', async () => {
     // Create an invite in the org
-    await prisma.organizationInvitation.create({
-      data: {
-        organizationId: org.id,
-        email: 'invited@example.com',
-        role: 'member',
-        token: `token-${Date.now()}`,
-        invitedById: user.id,
-        expiresAt: new Date(Date.now() + 1000 * 60 * 60)
-      }
+    await prisma.orm.OrganizationInvitation.create({
+      organizationId: org.id,
+      email: 'invited@example.com',
+      role: 'member',
+      token: `token-${Date.now()}`,
+      invitedById: user.id,
+      expiresAt: new Date(Date.now() + 1000 * 60 * 60)
     });
 
     const metrics = await getDashboardMetrics({

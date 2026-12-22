@@ -42,10 +42,7 @@ export function DataTablePagination<TData extends RowData>({
   return (
     <div
       data-slot='data-table-pagination'
-      className={cn(
-        'flex w-full flex-wrap items-center justify-between gap-3 overflow-auto py-1',
-        className
-      )}
+      className={cn('flex w-full flex-wrap items-center justify-between gap-3 py-1', className)}
       {...props}
     >
       <div className='text-muted-foreground flex items-center gap-2 text-sm'>

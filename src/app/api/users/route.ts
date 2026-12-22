@@ -17,9 +17,19 @@
 
 import { fakeUsers } from '@/constants/mock-api-users';
 import { userSchema } from '@/features/users/schemas/user';
+import { auth } from '@/lib/auth';
 import { NextRequest, NextResponse } from 'next/server';
 
+async function requireSessionOr401() {
+  const session = await auth();
+  if (session?.user?.id) return null;
+  return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+}
+
 export async function GET(request: NextRequest) {
+  const unauthenticated = await requireSessionOr401();
+  if (unauthenticated) return unauthenticated;
+
   const { searchParams } = request.nextUrl;
 
   const page = Number(searchParams.get('page') ?? 1);
@@ -40,6 +50,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const unauthenticated = await requireSessionOr401();
+  if (unauthenticated) return unauthenticated;
+
   const parsed = userSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(

@@ -13,48 +13,34 @@ describe('Dashboard Layout Persistence & Tenant Isolation', () => {
 
   beforeEach(async () => {
     // Clean up test data
-    await prisma.dashboardLayout.deleteMany({
-      where: {
-        dashboardId: { startsWith: 'test-dash' }
-      }
+    await prisma.orm.DashboardLayout.where((layout) =>
+      layout.dashboardId.like('test-dash%')
+    ).deleteAll();
+
+    await prisma.orm.User.where((user) => user.email.like('%test-layout-%')).deleteAll();
+
+    user1 = await prisma.orm.User.create({
+      email: `test-layout-user1-${Date.now()}@example.com`,
+      password: 'password',
+      name: 'Layout User 1'
     });
 
-    await prisma.user.deleteMany({
-      where: {
-        email: { contains: 'test-layout-' }
-      }
+    user2 = await prisma.orm.User.create({
+      email: `test-layout-user2-${Date.now()}@example.com`,
+      password: 'password',
+      name: 'Layout User 2'
     });
 
-    user1 = await prisma.user.create({
-      data: {
-        email: `test-layout-user1-${Date.now()}@example.com`,
-        password: 'password',
-        name: 'Layout User 1'
-      }
+    orgAlpha = await prisma.orm.Organization.create({
+      name: 'Layout Org Alpha',
+      slug: `layout-org-alpha-${Date.now()}`,
+      createdById: user1.id
     });
 
-    user2 = await prisma.user.create({
-      data: {
-        email: `test-layout-user2-${Date.now()}@example.com`,
-        password: 'password',
-        name: 'Layout User 2'
-      }
-    });
-
-    orgAlpha = await prisma.organization.create({
-      data: {
-        name: 'Layout Org Alpha',
-        slug: `layout-org-alpha-${Date.now()}`,
-        createdById: user1.id
-      }
-    });
-
-    orgBeta = await prisma.organization.create({
-      data: {
-        name: 'Layout Org Beta',
-        slug: `layout-org-beta-${Date.now()}`,
-        createdById: user1.id
-      }
+    orgBeta = await prisma.orm.Organization.create({
+      name: 'Layout Org Beta',
+      slug: `layout-org-beta-${Date.now()}`,
+      createdById: user1.id
     });
   });
 

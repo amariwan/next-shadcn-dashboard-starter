@@ -13,6 +13,8 @@
 /prisma/e2e*.db*
 
 /prisma/test.db
+/prisma/dev.db
+/prisma/dev.db-*
 /lighthouse-report/
 /.lighthouseci/
 
