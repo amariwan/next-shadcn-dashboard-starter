@@ -1,0 +1,11 @@
+.card-enter {
+  transition:
+    transform 200ms ease-out,
+    opacity 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-enter {
+    transition: opacity 100ms linear;
+  }
+}

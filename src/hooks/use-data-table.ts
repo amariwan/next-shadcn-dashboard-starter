@@ -3,21 +3,16 @@
 import {
   type ColumnFiltersState,
   type ColumnPinningState,
+  type ColumnVisibilityState,
   type PaginationState,
+  type RowData,
   type RowSelectionState,
   type SortingState,
   type TableOptions,
   type TableState,
   type Updater,
-  type VisibilityState,
-  getCoreRowModel,
-  getFacetedMinMaxValues,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable
+  functionalUpdate,
+  useTable
 } from '@tanstack/react-table';
 import {
   type Parser,
@@ -32,6 +27,7 @@ import * as React from 'react';
 
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
 import { getSortingStateParser } from '@/lib/parsers';
+import { type AppTableFeatures, appTableFeatures } from '@/lib/table-features';
 import type { ExtendedColumnSort } from '@/types/data-table';
 
 const PAGE_KEY = 'page';
@@ -41,19 +37,14 @@ const ARRAY_SEPARATOR = ',';
 const DEBOUNCE_MS = 300;
 const THROTTLE_MS = 50;
 
-interface UseDataTableProps<TData>
+interface UseDataTableProps<TData extends RowData>
   extends
     Omit<
-      TableOptions<TData>,
-      | 'state'
-      | 'pageCount'
-      | 'getCoreRowModel'
-      | 'manualFiltering'
-      | 'manualPagination'
-      | 'manualSorting'
+      TableOptions<AppTableFeatures, TData>,
+      'state' | 'pageCount' | 'features' | 'manualFiltering' | 'manualPagination' | 'manualSorting'
     >,
-    Required<Pick<TableOptions<TData>, 'pageCount'>> {
-  initialState?: Omit<Partial<TableState>, 'sorting'> & {
+    Required<Pick<TableOptions<AppTableFeatures, TData>, 'pageCount'>> {
+  initialState?: Omit<Partial<TableState<AppTableFeatures>>, 'sorting'> & {
     sorting?: ExtendedColumnSort<TData>[];
   };
   history?: 'push' | 'replace';
@@ -66,7 +57,7 @@ interface UseDataTableProps<TData>
   startTransition?: React.TransitionStartFunction;
 }
 
-export function useDataTable<TData>(props: UseDataTableProps<TData>) {
+export function useDataTable<TData extends RowData>(props: UseDataTableProps<TData>) {
   'use no memo'; // TanStack Table mutates its own state; opt out of React Compiler.
 
   const {
@@ -100,11 +91,11 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>(
     initialState?.rowSelection ?? {}
   );
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(
+  const [columnVisibility, setColumnVisibility] = React.useState<ColumnVisibilityState>(
     initialState?.columnVisibility ?? {}
   );
   const [columnPinning, setColumnPinning] = React.useState<ColumnPinningState>(
-    initialState?.columnPinning ?? {}
+    initialState?.columnPinning ?? { start: [], end: [] }
   );
 
   const [page, setPage] = useQueryState(
@@ -118,22 +109,29 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
       .withDefault(initialState?.pagination?.pageSize ?? 10)
   );
 
+  const lastPage = Math.max(pageCount, 1);
+  const shownPage = Math.min(page, lastPage);
+
+  React.useEffect(() => {
+    if (page !== shownPage) void setPage(shownPage);
+  }, [page, shownPage, setPage]);
+
   const pagination: PaginationState = React.useMemo(() => {
     return {
-      pageIndex: page - 1, // zero-based index -> one-based index
+      pageIndex: shownPage - 1, // zero-based index -> one-based index
       pageSize: perPage
     };
-  }, [page, perPage]);
+  }, [shownPage, perPage]);
 
   const onPaginationChange = React.useCallback(
     (updaterOrValue: Updater<PaginationState>) => {
-      if (typeof updaterOrValue === 'function') {
-        const newPagination = updaterOrValue(pagination);
-        void setPage(newPagination.pageIndex + 1);
-        void setPerPage(newPagination.pageSize);
-      } else {
-        void setPage(updaterOrValue.pageIndex + 1);
-        void setPerPage(updaterOrValue.pageSize);
+      const next = functionalUpdate(updaterOrValue, pagination);
+
+      if (next.pageSize !== pagination.pageSize) {
+        void setPerPage(next.pageSize);
+        void setPage(1);
+      } else if (next.pageIndex !== pagination.pageIndex) {
+        void setPage(next.pageIndex + 1);
       }
     },
     [pagination, setPage, setPerPage]
@@ -152,16 +150,14 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
 
   const onSortingChange = React.useCallback(
     (updaterOrValue: Updater<SortingState>) => {
-      if (typeof updaterOrValue === 'function') {
-        const newSorting = updaterOrValue(sorting);
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the query parser validates sort ids against columnIds
-        void setSorting(newSorting as ExtendedColumnSort<TData>[]);
-      } else {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the query parser validates sort ids against columnIds
-        void setSorting(updaterOrValue as ExtendedColumnSort<TData>[]);
-      }
+      const next = functionalUpdate(updaterOrValue, sorting);
+      if (JSON.stringify(next) === JSON.stringify(sorting)) return;
+
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the query parser validates sort ids against columnIds
+      void setSorting(next as ExtendedColumnSort<TData>[]);
+      void setPage(1);
     },
-    [sorting, setSorting]
+    [sorting, setSorting, setPage]
   );
 
   const filterableColumns = React.useMemo(() => {
@@ -200,15 +196,9 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
 
     return Object.entries(filterValues).reduce<ColumnFiltersState>((filters, [key, value]) => {
       if (value !== null) {
-        const processedValue = Array.isArray(value)
-          ? value
-          : typeof value === 'string' && /[^a-zA-Z0-9]/.test(value)
-            ? value.split(/[^a-zA-Z0-9]+/).filter(Boolean)
-            : [value];
-
         filters.push({
           id: key,
-          value: processedValue
+          value
         });
       }
       return filters;
@@ -223,7 +213,7 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
       if (enableAdvancedFilter) return;
 
       setColumnFilters((prev) => {
-        const next = typeof updaterOrValue === 'function' ? updaterOrValue(prev) : updaterOrValue;
+        const next = functionalUpdate(updaterOrValue, prev);
 
         const filterUpdates = next.reduce<Record<string, string | string[] | null>>(
           (acc, filter) => {
@@ -256,8 +246,9 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
   );
 
   // oxlint-disable-next-line react/incompatible-library -- TanStack Table owns mutable state and is not React Compiler compatible.
-  const table = useReactTable({
+  const table = useTable({
     ...tableProps,
+    features: appTableFeatures,
     columns,
     ...(initialState ? { initialState } : {}),
     pageCount,
@@ -280,13 +271,6 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     onColumnFiltersChange,
     onColumnVisibilityChange: setColumnVisibility,
     onColumnPinningChange: setColumnPinning,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
-    getFacetedMinMaxValues: getFacetedMinMaxValues(),
     manualPagination: true,
     manualSorting: true,
     manualFiltering: true

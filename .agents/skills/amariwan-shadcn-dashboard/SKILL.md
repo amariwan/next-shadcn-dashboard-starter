@@ -1,7 +1,7 @@
 ---
 name: amariwan-shadcn-dashboard
 description: |
-  Guide for building features, pages, tables, forms, themes, and navigation in this Next.js 16 shadcn dashboard template. Use this skill whenever the user wants to add a new page, create a feature module, build a data table, add a form, configure navigation items, add a theme, set up RBAC access control, or work with the dashboard's patterns and conventions. Also triggers when adding routes under /dashboard, working with Clerk auth/orgs/billing, creating mock APIs, or modifying the sidebar. Even if the user doesn't mention "dashboard" explicitly — if they're adding UI, pages, or features to this project, use this skill.
+  Guide for building features, pages, tables, forms, themes, and navigation in this Next.js 16 shadcn dashboard template. Use this skill whenever the user wants to add a new page, create a feature module, build a data table, add a form, configure navigation items, add a theme, set up RBAC access control, or work with the dashboard's patterns and conventions. Also triggers when adding routes under the locale-prefixed /dashboard, working with Auth.js sessions, organizations or billing, creating mock APIs, or modifying the sidebar. Even if the user doesn't mention "dashboard" explicitly — if they're adding UI, pages, or features to this project, use this skill.
 ---
 
 # Dashboard Development Guide
@@ -12,7 +12,7 @@ This skill encodes the exact patterns and conventions used in this Next.js 16 + 
 
 | Task             | Location                                            |
 | ---------------- | --------------------------------------------------- |
-| New page         | `src/app/dashboard/<name>/page.tsx`                 |
+| New page         | `src/app/[locale]/dashboard/<name>/page.tsx`        |
 | New feature      | `src/features/<name>/components/`                   |
 | Query options    | `src/features/<name>/api/queries.ts`                |
 | Nav item         | `src/config/nav-config.ts`                          |
@@ -36,7 +36,7 @@ When a user asks to add a new feature (e.g., "add a users page", "create an orde
 1. **Create mock API** in `src/constants/mock-api-<name>.ts`
 2. **Create query options** in `src/features/<name>/api/queries.ts`
 3. **Create the feature module** in `src/features/<name>/components/`
-4. **Create the page route** in `src/app/dashboard/<name>/page.tsx`
+4. **Create the page route** in `src/app/[locale]/dashboard/<name>/page.tsx`
 5. **Add search params** in `src/lib/searchparams.ts` (if table/filtering needed)
 6. **Add navigation** in `src/config/nav-config.ts`
 7. **Register icon** in `src/components/icons.tsx` (if new icon needed)
@@ -198,4 +198,14 @@ export default async function Page(props: PageProps) {
 
 ## 3. Data Tables
 
-\*\*\* End Patch
+For deeper guides, load only the reference you need (progressive disclosure):
+
+- [Charts](references/charts-guide.md)
+- [Forms](references/forms-guide.md)
+- [Mock APIs](references/mock-api-guide.md)
+- [Query abstractions](references/query-abstractions.md)
+- [Theming](references/theming-guide.md)
+
+These references were consolidated from the former `kiranism-shadcn-dashboard`
+pack. Paths were corrected for locale-prefixed routes; verify against the source
+tree before copying snippets.

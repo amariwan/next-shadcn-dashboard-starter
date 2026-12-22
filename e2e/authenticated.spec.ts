@@ -91,6 +91,19 @@ test.describe('critical workflows', () => {
     await page.getByText('Go to Users').click();
     await expect(page).toHaveURL(/\/dashboard\/users/);
   });
+
+  test('notification center opens and reaches the notifications page', async ({ page }) => {
+    await signIn(page);
+    await page
+      .getByRole('button', { name: /notifications/i })
+      .first()
+      .click();
+    const popover = page.locator('[data-slot="popover-content"]');
+    await expect(popover).toBeVisible();
+    await popover.getByRole('link', { name: 'Notifications' }).click();
+    await expect(page).toHaveURL(/\/dashboard\/notifications/);
+    await expect(page.getByRole('tab', { name: /^Read/ })).toBeVisible();
+  });
 });
 
 test.describe('security regression', () => {

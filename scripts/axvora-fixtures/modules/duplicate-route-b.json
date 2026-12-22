@@ -1,0 +1,14 @@
+{
+  "id": "fixture-route-b",
+  "version": "1.0.0",
+  "kind": "feature",
+  "name": "Fixture route B",
+  "description": "Duplicate route fixture B",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "routes": [{ "id": "shared-route-b", "path": "/fixture/shared", "kind": "page" }]
+}

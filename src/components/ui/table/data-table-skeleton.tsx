@@ -48,7 +48,7 @@ export function DataTableSkeleton({
         {withViewOptions ? <Skeleton className='ml-auto hidden h-7 w-[4.5rem] lg:flex' /> : null}
       </div>
 
-      <div className='flex-1 rounded-md border'>
+      <div className='flex-1 rounded-xl border'>
         <Table>
           <TableHeader>
             {Array.from({ length: 1 }).map((_, i) => (
@@ -56,6 +56,7 @@ export function DataTableSkeleton({
                 {Array.from({ length: columnCount }).map((_, j) => (
                   <TableHead
                     key={j}
+                    className='h-11'
                     style={{
                       width: cozyCellWidths[j],
                       minWidth: shrinkZero ? cozyCellWidths[j] : 'auto'

@@ -1,0 +1,11 @@
+{
+  "name": "crm-feature-flawed",
+  "private": true,
+  "dependencies": {
+    "@tanstack/react-query": "^5.0.0",
+    "gsap": "^3.0.0",
+    "next": "^16.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

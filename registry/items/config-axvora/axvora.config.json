@@ -1,0 +1,8 @@
+{
+  "$schema": "https://axvora.dev/schema/app-config.json",
+  "extensions": {
+    "navigation": [{ "id": "workspace.list", "value": { "title": "Organizations" } }]
+  },
+  "providers": [],
+  "disabledModules": []
+}

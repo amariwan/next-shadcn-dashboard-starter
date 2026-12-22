@@ -7,6 +7,8 @@ import type { NavItem, NavGroup } from '@/types';
 import { orgsEnabled } from '@/lib/orgs';
 import { activeOrgQueryOptions } from '@/features/organizations/api/queries';
 import { featureRegistry } from '@/lib/features/registry';
+import { isFeatureAvailableForProfile } from '@/lib/features/profile';
+import { activeAppProfile } from '@/config/app-profile';
 import {
   getOrgPermissions,
   hasSystemPermission,
@@ -43,6 +45,7 @@ const URL_TO_FEATURE_MAP: Record<string, string> = {
  */
 export function useFilteredNavItems(items: NavItem[]) {
   const { data: session } = useSession();
+  const profile = activeAppProfile();
   const { data: orgState } = useQuery({
     ...activeOrgQueryOptions(),
     enabled: orgsEnabled
@@ -66,12 +69,13 @@ export function useFilteredNavItems(items: NavItem[]) {
         (item.access?.feature && item.access.feature !== 'orgs' ? item.access.feature : undefined);
       if (
         mappedFeatureId &&
-        !featureRegistry.isEnabled(mappedFeatureId, {
+        (!featureRegistry.isEnabled(mappedFeatureId, {
           orgsEnabled,
           activeRole: activeOrgRole,
           permissions: effectivePermissions,
           systemRole
-        })
+        }) ||
+          !isFeatureAvailableForProfile(mappedFeatureId, profile))
       ) {
         return null;
       }
@@ -128,7 +132,7 @@ export function useFilteredNavItems(items: NavItem[]) {
     };
 
     return items.map(filterItem).filter((item): item is NavItem => item !== null);
-  }, [items, hasOrg, activeOrgRole, effectivePermissions, systemRole]);
+  }, [items, hasOrg, activeOrgRole, effectivePermissions, systemRole, profile]);
 
   return filteredItems;
 }

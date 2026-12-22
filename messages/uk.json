@@ -63,6 +63,26 @@
       "selectLanguage": "Вибрати мову"
     }
   },
+  "table": {
+    "view": "Перегляд",
+    "toggleColumns": "Показати або приховати стовпці",
+    "searchColumns": "Пошук стовпців...",
+    "noColumnsFound": "Стовпців не знайдено.",
+    "ascending": "За зростанням",
+    "descending": "За спаданням",
+    "addAscending": "Додати за зростанням",
+    "addDescending": "Додати за спаданням",
+    "clearSort": "Очистити сортування",
+    "hideColumn": "Приховати стовпець",
+    "sortAndHideOptions": "Параметри сортування та приховування для {column}",
+    "firstPage": "Перша сторінка",
+    "previousPage": "Попередня сторінка",
+    "nextPage": "Наступна сторінка",
+    "lastPage": "Остання сторінка",
+    "from": "Від",
+    "to": "До",
+    "clear": "Очистити"
+  },
   "nav": {
     "dashboard": "Панель керування",
     "overview": "Огляд",
@@ -185,7 +205,10 @@
     "markAllAsRead": "Позначити всі як прочитані",
     "noNotifications": "Сповіщень поки що немає.",
     "unread": "Непрочитані",
-    "all": "Усі"
+    "all": "Усі",
+    "read": "Прочитані",
+    "new": "нові",
+    "markAsRead": "Позначити як прочитане"
   },
   "profile": {
     "title": "Профіль",

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://axvora.dev/schema/module-manifest.json",
+  "id": "workspaces",
+  "version": "1.2.0",
+  "kind": "feature",
+  "name": "Workspaces",
+  "description": "Multi-tenant workspaces and organization-scoped navigation.",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "requires": ["auth"],
+  "optional": [],
+  "capabilities": ["workspaces"],
+  "conflicts": [],
+  "exports": ["@/modules/workspaces", "@/modules/workspaces/server/service"],
+  "routes": [
+    { "id": "workspaces", "path": "/dashboard/workspaces", "kind": "page", "requiresAuth": true }
+  ],
+  "navigation": [
+    {
+      "id": "workspace.list",
+      "group": "Workspace",
+      "title": "Workspaces",
+      "url": "/dashboard/workspaces",
+      "icon": "building",
+      "order": 20,
+      "requireOrg": true,
+      "permission": "org.manage"
+    }
+  ],
+  "env": [
+    { "name": "DATABASE_URL", "required": true, "scope": "server", "description": "Tenant database connection" }
+  ],
+  "permissions": ["org.manage"],
+  "providers": ["org"],
+  "migrations": [
+    {
+      "id": "workspaces-1.1.0-invite-flag",
+      "version": "1.1.0",
+      "description": "Document the workspace invite flag in .env.example",
+      "reversible": true,
+      "operations": [{ "kind": "append-line", "path": ".env.example", "line": "WORKSPACE_INVITES=1" }]
+    },
+    {
+      "id": "workspaces-1.2.0-audit-index",
+      "version": "1.2.0",
+      "description": "Add the workspace audit index migration",
+      "reversible": false,
+      "operations": [
+        {
+          "kind": "write-file",
+          "path": "src/modules/workspaces/migrations/0012-audit-index.sql",
+          "content": "CREATE INDEX IF NOT EXISTS workspaces_audit_idx ON audit_events (workspace_id, created_at);\n"
+        }
+      ]
+    }
+  ],
+  "install": [{ "kind": "file", "description": "Workspace module, service and route", "path": "src/modules/workspaces" }],
+  "remove": [{ "kind": "file", "description": "Remove workspace module files", "path": "src/modules/workspaces" }],
+  "extensionPoints": [{ "id": "settings", "description": "Workspace settings panels." }],
+  "tests": ["organization guard denies users without org.manage"],
+  "tags": ["saas", "multi-tenant"],
+  "source": { "type": "registry", "registry": "axvora" }
+}

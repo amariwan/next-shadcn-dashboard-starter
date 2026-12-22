@@ -1,6 +1,7 @@
 'use client';
 
-import type { Column } from '@tanstack/react-table';
+import type { RowData } from '@tanstack/react-table';
+import type { AppColumn } from '@/types/data-table';
 import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
 import { Icons } from '@/components/icons';
+import { useTranslations } from 'next-intl';
 
 interface Range {
   min: number;
@@ -28,12 +30,16 @@ function getIsValidRange(value: unknown): value is RangeValue {
   );
 }
 
-interface DataTableSliderFilterProps<TData> {
-  column: Column<TData>;
+interface DataTableSliderFilterProps<TData extends RowData> {
+  column: AppColumn<TData>;
   title?: string;
 }
 
-export function DataTableSliderFilter<TData>({ column, title }: DataTableSliderFilterProps<TData>) {
+export function DataTableSliderFilter<TData extends RowData>({
+  column,
+  title
+}: DataTableSliderFilterProps<TData>) {
+  const t = useTranslations('table');
   const id = React.useId();
 
   const columnFilterValue = getIsValidRange(column.getFilterValue())
@@ -121,19 +127,8 @@ export function DataTableSliderFilter<TData>({ column, title }: DataTableSliderF
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant='outline' size='sm' className='border-dashed'>
-          {columnFilterValue ? (
-            <button
-              type='button'
-              aria-label={`Clear ${title} filter`}
-              className='focus-visible:ring-ring rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-1 focus-visible:outline-none'
-              onClick={onReset}
-            >
-              <Icons.xCircle />
-            </button>
-          ) : (
-            <Icons.plusCircle />
-          )}
+        <Button variant='outline' size='sm' className='h-8 border-dashed'>
+          {!columnFilterValue && <Icons.plusCircle />}
           <span>{title}</span>
           {columnFilterValue ? (
             <>
@@ -154,7 +149,7 @@ export function DataTableSliderFilter<TData>({ column, title }: DataTableSliderF
           </p>
           <div className='flex items-center gap-4'>
             <Label htmlFor={`${id}-from`} className='sr-only'>
-              From
+              {t('from')}
             </Label>
             <div className='relative'>
               <Input
@@ -169,16 +164,16 @@ export function DataTableSliderFilter<TData>({ column, title }: DataTableSliderF
                 max={max}
                 value={range[0]?.toString()}
                 onChange={onFromInputChange}
-                className={cn('h-8 w-24', unit && 'pr-8')}
+                className={cn('h-8 w-24', unit && 'pe-8')}
               />
               {unit && (
-                <span className='bg-accent text-muted-foreground absolute top-0 right-0 bottom-0 flex items-center rounded-r-md px-2 text-sm'>
+                <span className='bg-accent text-muted-foreground absolute top-0 end-0 bottom-0 flex items-center rounded-e-md px-2 text-sm'>
                   {unit}
                 </span>
               )}
             </div>
             <Label htmlFor={`${id}-to`} className='sr-only'>
-              to
+              {t('to')}
             </Label>
             <div className='relative'>
               <Input
@@ -193,17 +188,17 @@ export function DataTableSliderFilter<TData>({ column, title }: DataTableSliderF
                 max={max}
                 value={range[1]?.toString()}
                 onChange={onToInputChange}
-                className={cn('h-8 w-24', unit && 'pr-8')}
+                className={cn('h-8 w-24', unit && 'pe-8')}
               />
               {unit && (
-                <span className='bg-accent text-muted-foreground absolute top-0 right-0 bottom-0 flex items-center rounded-r-md px-2 text-sm'>
+                <span className='bg-accent text-muted-foreground absolute top-0 end-0 bottom-0 flex items-center rounded-e-md px-2 text-sm'>
                   {unit}
                 </span>
               )}
             </div>
           </div>
           <Label htmlFor={`${id}-slider`} className='sr-only'>
-            {title} slider
+            {title}
           </Label>
           <Slider
             id={`${id}-slider`}
@@ -214,8 +209,8 @@ export function DataTableSliderFilter<TData>({ column, title }: DataTableSliderF
             onValueChange={onSliderValueChange}
           />
         </div>
-        <Button aria-label={`Clear ${title} filter`} variant='outline' size='sm' onClick={onReset}>
-          Clear
+        <Button aria-label={t('clear')} variant='outline' size='sm' onClick={onReset}>
+          {t('clear')}
         </Button>
       </PopoverContent>
     </Popover>

@@ -1,30 +1,32 @@
 'use client';
 
-import type { Column, Table } from '@tanstack/react-table';
+import type { RowData } from '@tanstack/react-table';
+import type { AppColumn, AppTable } from '@/types/data-table';
 import * as React from 'react';
 
 import { DataTableDateFilter } from '@/components/ui/table/data-table-date-filter';
 import { DataTableFacetedFilter } from '@/components/ui/table/data-table-faceted-filter';
 import { DataTableSliderFilter } from '@/components/ui/table/data-table-slider-filter';
 import { DataTableViewOptions } from '@/components/ui/table/data-table-view-options';
+import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Cross2Icon } from '@radix-ui/react-icons';
 import { useTranslations } from 'next-intl';
 
-interface DataTableToolbarProps<TData> extends React.ComponentProps<'div'> {
-  table: Table<TData>;
+interface DataTableToolbarProps<TData extends RowData> extends React.ComponentProps<'div'> {
+  table: AppTable<TData>;
 }
 
-export function DataTableToolbar<TData>({
+export function DataTableToolbar<TData extends RowData>({
   table,
   children,
   className,
   ...props
 }: DataTableToolbarProps<TData>) {
   const tCommon = useTranslations('common');
-  const isFiltered = table.getState().columnFilters.length > 0;
+  const isFiltered = table.state.columnFilters.length > 0;
 
   const columns = React.useMemo(
     () => table.getAllColumns().filter((column) => column.getCanFilter()),
@@ -37,9 +39,10 @@ export function DataTableToolbar<TData>({
 
   return (
     <div
+      data-slot='data-table-toolbar'
       role='toolbar'
       aria-orientation='horizontal'
-      className={cn('flex w-full items-start justify-between gap-2 p-1', className)}
+      className={cn('flex w-full flex-wrap items-center justify-between gap-3 py-0.5', className)}
       {...props}
     >
       <div className='flex flex-1 flex-wrap items-center gap-2'>
@@ -49,9 +52,9 @@ export function DataTableToolbar<TData>({
         {isFiltered && (
           <Button
             aria-label={tCommon('actions.reset')}
-            variant='outline'
+            variant='ghost'
             size='sm'
-            className='border-dashed'
+            className='text-muted-foreground hover:text-foreground h-8 border border-dashed'
             onClick={onReset}
           >
             <Cross2Icon />
@@ -66,11 +69,13 @@ export function DataTableToolbar<TData>({
     </div>
   );
 }
-interface DataTableToolbarFilterProps<TData> {
-  column: Column<TData>;
+interface DataTableToolbarFilterProps<TData extends RowData> {
+  column: AppColumn<TData>;
 }
 
-function DataTableToolbarFilter<TData>({ column }: DataTableToolbarFilterProps<TData>) {
+function DataTableToolbarFilter<TData extends RowData>({
+  column
+}: DataTableToolbarFilterProps<TData>) {
   {
     const columnMeta = column.columnDef.meta;
 
@@ -80,27 +85,32 @@ function DataTableToolbarFilter<TData>({ column }: DataTableToolbarFilterProps<T
       switch (columnMeta.variant) {
         case 'text':
           return (
-            <Input
-              placeholder={columnMeta.placeholder ?? columnMeta.label}
-              value={(column.getFilterValue() as string) ?? ''}
-              onChange={(event) => column.setFilterValue(event.target.value)}
-              className='h-8 w-40 lg:w-56'
-            />
+            <div key={column.id} className='relative'>
+              <Icons.search className='text-muted-foreground pointer-events-none absolute top-1/2 start-2 size-3.5 -translate-y-1/2' />
+              <Input
+                aria-label={columnMeta.label ?? column.id}
+                placeholder={columnMeta.placeholder ?? columnMeta.label}
+                value={(column.getFilterValue() as string) ?? ''}
+                onChange={(event) => column.setFilterValue(event.target.value)}
+                className='h-8 w-40 ps-7 lg:w-56'
+              />
+            </div>
           );
 
         case 'number':
           return (
-            <div className='relative'>
+            <div key={column.id} className='relative'>
               <Input
+                aria-label={columnMeta.label ?? column.id}
                 type='number'
                 inputMode='numeric'
                 placeholder={columnMeta.placeholder ?? columnMeta.label}
                 value={(column.getFilterValue() as string) ?? ''}
                 onChange={(event) => column.setFilterValue(event.target.value)}
-                className={cn('h-8 w-[120px]', columnMeta.unit && 'pr-8')}
+                className={cn('h-8 w-[120px]', columnMeta.unit && 'pe-8')}
               />
               {columnMeta.unit && (
-                <span className='bg-accent text-muted-foreground absolute top-0 right-0 bottom-0 flex items-center rounded-r-md px-2 text-sm'>
+                <span className='bg-accent text-muted-foreground absolute top-0 end-0 bottom-0 flex items-center rounded-e-md px-2 text-sm'>
                   {columnMeta.unit}
                 </span>
               )}

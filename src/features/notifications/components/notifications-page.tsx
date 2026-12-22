@@ -7,12 +7,12 @@ import { NotificationCard } from '@/components/ui/notification-card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type AppRoute, useRouter } from '@/i18n/navigation';
 import { useNotificationStore } from '../utils/store';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 const actionRoutes: Record<string, AppRoute> = {
   view: '/dashboard/workspaces',
   'view-product': '/dashboard/product',
-  billing: '/dashboard/overview',
+  billing: '/dashboard/workspaces',
   open: '/dashboard/kanban',
   'open-chat': '/dashboard/chat'
 };
@@ -21,6 +21,7 @@ export default function NotificationsPage() {
   const { notifications, markAsRead, markAllAsRead, unreadCount } = useNotificationStore();
   const router = useRouter();
   const t = useTranslations('notifications');
+  const locale = useLocale();
   const count = unreadCount();
 
   const unreadNotifications = notifications.filter((n) => n.status === 'unread');
@@ -46,6 +47,8 @@ export default function NotificationsPage() {
             body={notification.body}
             status={notification.status}
             createdAt={notification.createdAt}
+            locale={locale}
+            markAsReadLabel={t('markAsRead')}
             {...(notification.actions ? { actions: notification.actions } : {})}
             onMarkAsRead={markAsRead}
             onAction={(notifId, actionId) => {
@@ -81,7 +84,9 @@ export default function NotificationsPage() {
           <TabsTrigger value='unread'>
             {t('unread')} ({unreadNotifications.length})
           </TabsTrigger>
-          <TabsTrigger value='read'>Read ({readNotifications.length})</TabsTrigger>
+          <TabsTrigger value='read'>
+            {t('read')} ({readNotifications.length})
+          </TabsTrigger>
         </TabsList>
         <TabsContent value='all' className='mt-4'>
           {renderList(notifications)}

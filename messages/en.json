@@ -63,6 +63,26 @@
       "selectLanguage": "Select language"
     }
   },
+  "table": {
+    "view": "View",
+    "toggleColumns": "Toggle columns",
+    "searchColumns": "Search columns...",
+    "noColumnsFound": "No columns found.",
+    "ascending": "Ascending",
+    "descending": "Descending",
+    "addAscending": "Add ascending",
+    "addDescending": "Add descending",
+    "clearSort": "Clear sort",
+    "hideColumn": "Hide column",
+    "sortAndHideOptions": "Sort and hide options for {column}",
+    "firstPage": "Go to first page",
+    "previousPage": "Go to previous page",
+    "nextPage": "Go to next page",
+    "lastPage": "Go to last page",
+    "from": "From",
+    "to": "To",
+    "clear": "Clear"
+  },
   "nav": {
     "dashboard": "Dashboard",
     "overview": "Overview",
@@ -185,7 +205,10 @@
     "markAllAsRead": "Mark all as read",
     "noNotifications": "No notifications yet.",
     "unread": "Unread",
-    "all": "All"
+    "all": "All",
+    "read": "Read",
+    "new": "new",
+    "markAsRead": "Mark as read"
   },
   "profile": {
     "title": "Profile",

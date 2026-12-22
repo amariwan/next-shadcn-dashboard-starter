@@ -5,6 +5,13 @@ export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = 'en';
 
+const rtlLanguages = new Set(['ar', 'fa', 'he', 'ur']);
+
+export function getLocaleDirection(locale: string): 'ltr' | 'rtl' {
+  const language = locale.split('-')[0]?.toLowerCase() ?? '';
+  return rtlLanguages.has(language) ? 'rtl' : 'ltr';
+}
+
 export const localeNames: Record<Locale, { name: string; flag: string; nativeName: string }> = {
   en: { name: 'English', nativeName: 'English', flag: '🇬🇧' },
   de: { name: 'German', nativeName: 'Deutsch', flag: '🇩🇪' },

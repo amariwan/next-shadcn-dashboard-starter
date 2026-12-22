@@ -1,0 +1,44 @@
+{
+  "$schema": "https://axvora.dev/schema/module-manifest.json",
+  "id": "auth",
+  "version": "1.0.0",
+  "kind": "feature",
+  "name": "Authentication",
+  "description": "Session-based authentication with a profile route.",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "requires": ["dashboard"],
+  "optional": [],
+  "capabilities": ["auth"],
+  "conflicts": ["auth.external"],
+  "exports": ["@/modules/auth", "@/modules/auth/lib/session"],
+  "routes": [
+    { "id": "profile", "path": "/dashboard/profile", "kind": "page", "requiresAuth": true }
+  ],
+  "navigation": [
+    {
+      "id": "account.profile",
+      "group": "Account",
+      "title": "Profile",
+      "url": "/dashboard/profile",
+      "icon": "profile",
+      "order": 80
+    }
+  ],
+  "env": [
+    { "name": "AUTH_SECRET", "required": true, "scope": "server", "description": "Session signing secret" }
+  ],
+  "permissions": ["profile.read"],
+  "providers": ["session"],
+  "migrations": [],
+  "install": [{ "kind": "file", "description": "Auth module and profile route", "path": "src/modules/auth" }],
+  "remove": [{ "kind": "file", "description": "Remove auth module files", "path": "src/modules/auth" }],
+  "extensionPoints": [{ "id": "provider", "description": "Swap the session provider implementation." }],
+  "tests": ["session helper returns null without a secret"],
+  "tags": ["core"],
+  "source": { "type": "registry", "registry": "axvora" }
+}

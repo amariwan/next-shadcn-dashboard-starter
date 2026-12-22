@@ -20,11 +20,15 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 Single-package Next.js 16 App Router app. Bun 1.5.0 is the only package manager and runtime for scripts (never npm, npx, Yarn or pnpm); there is no monorepo/workspace layer.
 
+## Agent skills
+
+Local skills live in `.agents/skills` and load on demand. Precedence: this file and `docs/ENGINEERING.md` first, then local skills, then external/global skills. Inventory, provenance and update rules are in `docs/AGENT-SKILLS.md`. Skills never override architecture boundaries, Bun-only workflows, strict TypeScript, localization or quality gates.
+
 ## Commands
 
 - `bun install --frozen-lockfile`, then `bunx prisma generate` after a clean install (also runs via `postinstall`).
-- `bun run check` is the full gate: format, strict lint, rule coverage, workflow/lifecycle/licence/docs checks, typecheck, architecture, dead code, Bun Test, production build. The pre-push hook runs it.
-- Focused checks: `bun run lint:strict`, `bun run typecheck`, `bun run arch`, `bun run test`, `bun run build`.
+- `bun run check` is the full gate: format, strict lint, rule coverage, workflow/lifecycle/licence/docs/skills/design-contract checks, typecheck, architecture, dead code, Bun Test, production build. The pre-push hook runs it.
+- Focused checks: `bun run lint:strict`, `bun run typecheck`, `bun run arch`, `bun run design:check`, `bun run skills:check`, `bun run test`, `bun run build`.
 - One test: `bun test src/path/file.test.ts -t "test name"`. Coverage: `bun run test:coverage`.
 
 ## Toolchain facts that change how you work

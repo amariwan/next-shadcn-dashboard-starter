@@ -122,6 +122,7 @@ class FeatureRegistry {
       description: 'Multi-tenant organization workspaces, roles, and member management.',
       category: 'collaboration',
       enabled: true,
+      profiles: ['crm', 'erp', 'saas', 'admin'],
       navItem: {
         title: 'Workspaces',
         url: '/dashboard/workspaces',
@@ -140,6 +141,7 @@ class FeatureRegistry {
       description: 'Immutable security log and activity history across tenant workspaces.',
       category: 'management',
       enabled: true,
+      profiles: ['erp', 'saas', 'admin'],
       dependencies: ['workspaces'],
       requiredPermissions: ['audit.read'],
       navItem: {
@@ -160,6 +162,7 @@ class FeatureRegistry {
       description: 'Task board with drag-and-drop workflow columns.',
       category: 'collaboration',
       enabled: true,
+      profiles: ['crm', 'erp', 'saas', 'internal'],
       navItem: {
         title: 'Kanban',
         url: '/dashboard/kanban',
@@ -194,6 +197,7 @@ class FeatureRegistry {
       description: 'Product catalog, pricing, and status management.',
       category: 'management',
       enabled: true,
+      profiles: ['crm', 'erp', 'saas', 'analytics'],
       navItem: {
         title: 'Product',
         url: '/dashboard/product',
@@ -211,6 +215,7 @@ class FeatureRegistry {
       description: 'Real-time team chat and messaging.',
       category: 'collaboration',
       enabled: true,
+      profiles: ['crm', 'saas', 'internal'],
       navItem: {
         title: 'Chat',
         url: '/dashboard/chat',

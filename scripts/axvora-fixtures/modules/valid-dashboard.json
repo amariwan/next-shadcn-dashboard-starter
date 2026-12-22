@@ -1,0 +1,20 @@
+{
+  "id": "fixture-dashboard",
+  "version": "1.0.0",
+  "kind": "feature",
+  "name": "Fixture dashboard",
+  "description": "Valid child fixture",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "requires": ["fixture-core"],
+  "capabilities": ["dashboard"],
+  "providers": ["session"],
+  "routes": [{ "id": "fixture-overview", "path": "/fixture/overview", "kind": "page" }],
+  "navigation": [
+    { "id": "fixture.overview", "group": "Fixture", "title": "Overview", "url": "/fixture/overview" }
+  ]
+}

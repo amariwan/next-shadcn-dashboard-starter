@@ -1,0 +1,45 @@
+{
+  "$schema": "https://axvora.dev/schema/module-manifest.json",
+  "id": "billing",
+  "version": "1.0.0",
+  "kind": "integration",
+  "name": "Billing",
+  "description": "Subscription billing through an external payment provider.",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "requires": ["workspaces"],
+  "optional": [],
+  "capabilities": ["billing"],
+  "conflicts": ["billing.manual"],
+  "exports": ["@/modules/billing"],
+  "routes": [
+    { "id": "billing", "path": "/dashboard/billing", "kind": "page", "requiresAuth": true }
+  ],
+  "navigation": [
+    {
+      "id": "workspace.billing",
+      "group": "Workspace",
+      "title": "Billing",
+      "url": "/dashboard/billing",
+      "icon": "credit-card",
+      "order": 60,
+      "requireOrg": true
+    }
+  ],
+  "env": [
+    { "name": "STRIPE_SECRET_KEY", "required": true, "scope": "server", "description": "Payment provider secret" }
+  ],
+  "permissions": ["billing.manage"],
+  "providers": ["payments"],
+  "migrations": [],
+  "install": [{ "kind": "file", "description": "Billing module and route", "path": "src/modules/billing" }],
+  "remove": [{ "kind": "file", "description": "Remove billing files", "path": "src/modules/billing" }],
+  "extensionPoints": [],
+  "tests": ["checkout button is hidden without billing.manage"],
+  "tags": ["saas", "payments"],
+  "source": { "type": "registry", "registry": "axvora" }
+}

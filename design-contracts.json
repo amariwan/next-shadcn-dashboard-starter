@@ -1,0 +1,106 @@
+{
+  "$schema": "https://axvora.dev/schema/design-contracts.json",
+  "version": 1,
+  "themes": {
+    "directory": "src/styles/themes",
+    "requiredTokens": [
+      "background",
+      "foreground",
+      "card",
+      "card-foreground",
+      "popover",
+      "popover-foreground",
+      "primary",
+      "primary-foreground",
+      "secondary",
+      "secondary-foreground",
+      "muted",
+      "muted-foreground",
+      "accent",
+      "accent-foreground",
+      "destructive",
+      "border",
+      "input",
+      "ring",
+      "chart-1",
+      "chart-2",
+      "chart-3",
+      "chart-4",
+      "chart-5",
+      "sidebar",
+      "sidebar-foreground",
+      "sidebar-primary",
+      "sidebar-primary-foreground",
+      "sidebar-accent",
+      "sidebar-accent-foreground",
+      "sidebar-border",
+      "sidebar-ring",
+      "radius",
+      "font-sans",
+      "font-serif",
+      "font-mono",
+      "spacing"
+    ],
+    "darkRequiredTokens": ["background", "foreground", "primary", "border"],
+    "requiredColorUtilities": [
+      "background",
+      "foreground",
+      "card",
+      "card-foreground",
+      "popover",
+      "popover-foreground",
+      "primary",
+      "primary-foreground",
+      "secondary",
+      "secondary-foreground",
+      "muted",
+      "muted-foreground",
+      "accent",
+      "accent-foreground",
+      "destructive",
+      "border",
+      "input",
+      "ring",
+      "chart-1",
+      "chart-2",
+      "chart-3",
+      "chart-4",
+      "chart-5",
+      "sidebar",
+      "sidebar-foreground",
+      "sidebar-primary",
+      "sidebar-primary-foreground",
+      "sidebar-accent",
+      "sidebar-accent-foreground",
+      "sidebar-border",
+      "sidebar-ring"
+    ]
+  },
+  "motion": {
+    "allowedDurationsMs": [100, 150, 200, 300, 500, 1000],
+    "reducedMotionFile": "src/styles/globals.css",
+    "reducedMotionMediaQuery": "prefers-reduced-motion: reduce"
+  },
+  "responsive": {
+    "allowedBreakpoints": ["sm", "md", "lg", "xl", "2xl"],
+    "arbitraryAllowedPaths": []
+  },
+  "typography": {
+    "arbitraryFontFamilyAllowedPaths": []
+  },
+  "spacing": {
+    "arbitraryAllowedPaths": ["src/components/ui/**"]
+  },
+  "color": {
+    "arbitraryAllowedPaths": [
+      "src/components/ui/**",
+      "src/app/[locale]/layout.tsx",
+      "src/components/forms/demo-form.tsx",
+      "src/components/github-stars-button.tsx",
+      "src/components/layout/cta-github.tsx"
+    ]
+  },
+  "elevation": {
+    "arbitraryAllowedPaths": ["src/components/ui/**"]
+  }
+}

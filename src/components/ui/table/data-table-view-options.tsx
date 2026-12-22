@@ -1,6 +1,7 @@
 'use client';
 
-import type { Table } from '@tanstack/react-table';
+import type { AppTable } from '@/types/data-table';
+import type { RowData } from '@tanstack/react-table';
 import { Icons } from '@/components/icons';
 
 import { Button } from '@/components/ui/button';
@@ -15,13 +16,17 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { CheckIcon, CaretSortIcon } from '@radix-ui/react-icons';
 
-interface DataTableViewOptionsProps<TData> {
-  table: Table<TData>;
+interface DataTableViewOptionsProps<TData extends RowData> {
+  table: AppTable<TData>;
 }
 
-export function DataTableViewOptions<TData>({ table }: DataTableViewOptionsProps<TData>) {
+export function DataTableViewOptions<TData extends RowData>({
+  table
+}: DataTableViewOptionsProps<TData>) {
+  const t = useTranslations('table');
   const columns = React.useMemo(
     () =>
       table
@@ -33,22 +38,17 @@ export function DataTableViewOptions<TData>({ table }: DataTableViewOptionsProps
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          aria-label='Toggle columns'
-          variant='outline'
-          size='sm'
-          className='ml-auto hidden h-8 lg:flex'
-        >
+        <Button aria-label={t('toggleColumns')} variant='outline' size='sm' className='ms-auto h-8'>
           <Icons.adjustments />
-          View
-          <CaretSortIcon className='ml-auto opacity-50' />
+          <span className='hidden sm:inline'>{t('view')}</span>
+          <CaretSortIcon className='hidden opacity-50 sm:block' />
         </Button>
       </PopoverTrigger>
       <PopoverContent align='end' className='w-44 p-0'>
         <Command>
-          <CommandInput placeholder='Search columns...' />
+          <CommandInput placeholder={t('searchColumns')} />
           <CommandList>
-            <CommandEmpty>No columns found.</CommandEmpty>
+            <CommandEmpty>{t('noColumnsFound')}</CommandEmpty>
             <CommandGroup>
               {columns.map((column) => (
                 <CommandItem

@@ -33,6 +33,7 @@ export function AuditLogTable() {
     data: data.logs,
     columns,
     pageCount,
+    rowCount: data.total,
     shallow: true,
     debounceMs: 400
   });

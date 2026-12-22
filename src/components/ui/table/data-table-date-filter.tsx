@@ -1,6 +1,7 @@
 'use client';
 
-import type { Column } from '@tanstack/react-table';
+import type { RowData } from '@tanstack/react-table';
+import type { AppColumn } from '@/types/data-table';
 import { Icons } from '@/components/icons';
 import * as React from 'react';
 import type { DateRange } from 'react-day-picker';
@@ -10,6 +11,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import { formatDate } from '@/lib/format';
+import { useTranslations } from 'next-intl';
 
 type DateSelection = Date[] | DateRange;
 
@@ -45,17 +47,18 @@ function parseColumnFilterValue(value: unknown) {
   return [];
 }
 
-interface DataTableDateFilterProps<TData> {
-  column: Column<TData>;
+interface DataTableDateFilterProps<TData extends RowData> {
+  column: AppColumn<TData>;
   title?: string;
   multiple?: boolean;
 }
 
-export function DataTableDateFilter<TData>({
+export function DataTableDateFilter<TData extends RowData>({
   column,
   title,
   multiple
 }: DataTableDateFilterProps<TData>) {
+  const t = useTranslations('common');
   const columnFilterValue = column.getFilterValue();
 
   const selectedDates = React.useMemo<DateSelection>(() => {
@@ -163,19 +166,8 @@ export function DataTableDateFilter<TData>({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant='outline' size='sm' className='border-dashed'>
-          {hasValue ? (
-            <button
-              type='button'
-              aria-label={`Clear ${title} filter`}
-              onClick={onReset}
-              className='focus-visible:ring-ring rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-1 focus-visible:outline-none'
-            >
-              <Icons.xCircle />
-            </button>
-          ) : (
-            <Icons.calendar />
-          )}
+        <Button variant='outline' size='sm' className='h-8 border-dashed'>
+          <Icons.calendar />
           {label}
         </Button>
       </PopoverTrigger>
@@ -194,6 +186,13 @@ export function DataTableDateFilter<TData>({
             selected={!getIsDateRange(selectedDates) ? selectedDates[0] : undefined}
             onSelect={onSelect}
           />
+        )}
+        {hasValue && (
+          <div className='border-t p-2'>
+            <Button variant='ghost' size='sm' className='w-full' onClick={onReset}>
+              {t('actions.reset')}
+            </Button>
+          </div>
         )}
       </PopoverContent>
     </Popover>

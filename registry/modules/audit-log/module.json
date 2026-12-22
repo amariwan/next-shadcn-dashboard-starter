@@ -1,0 +1,44 @@
+{
+  "$schema": "https://axvora.dev/schema/module-manifest.json",
+  "id": "audit-log",
+  "version": "1.0.0",
+  "kind": "feature",
+  "name": "Audit log",
+  "description": "Tenant-scoped audit trail with permission-gated navigation.",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "requires": ["workspaces"],
+  "optional": [],
+  "capabilities": ["audit-log"],
+  "conflicts": [],
+  "exports": ["@/modules/audit-log"],
+  "routes": [
+    { "id": "audit-log", "path": "/dashboard/audit-log", "kind": "page", "requiresAuth": true }
+  ],
+  "navigation": [
+    {
+      "id": "workspace.audit",
+      "group": "Workspace",
+      "title": "Audit Log",
+      "url": "/dashboard/audit-log",
+      "icon": "clock",
+      "order": 40,
+      "requireOrg": true,
+      "permission": "audit.read"
+    }
+  ],
+  "env": [],
+  "permissions": ["audit.read"],
+  "providers": [],
+  "migrations": [],
+  "install": [{ "kind": "file", "description": "Audit log module and route", "path": "src/modules/audit-log" }],
+  "remove": [{ "kind": "file", "description": "Remove audit log files", "path": "src/modules/audit-log" }],
+  "extensionPoints": [],
+  "tests": ["permission gate hides the nav item"],
+  "tags": ["saas", "security"],
+  "source": { "type": "registry", "registry": "axvora" }
+}

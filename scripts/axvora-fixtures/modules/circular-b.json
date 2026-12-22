@@ -1,0 +1,14 @@
+{
+  "id": "fixture-cycle-b",
+  "version": "1.0.0",
+  "kind": "feature",
+  "name": "Fixture cycle B",
+  "description": "Cycle fixture B",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "requires": ["fixture-cycle-a"]
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://axvora.dev/schema/module-manifest.json",
+  "id": "notifications",
+  "version": "1.1.0",
+  "kind": "feature",
+  "name": "Notifications",
+  "description": "In-app notifications page and API route.",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "requires": ["auth"],
+  "optional": ["workspaces"],
+  "capabilities": ["notifications"],
+  "conflicts": [],
+  "exports": ["@/modules/notifications"],
+  "routes": [
+    { "id": "notifications", "path": "/dashboard/notifications", "kind": "page", "requiresAuth": true },
+    { "id": "notifications-api", "path": "/api/notifications", "kind": "api", "requiresAuth": true }
+  ],
+  "navigation": [
+    {
+      "id": "account.notifications",
+      "group": "Account",
+      "title": "Notifications",
+      "url": "/dashboard/notifications",
+      "icon": "notification",
+      "order": 70
+    }
+  ],
+  "env": [],
+  "permissions": ["notifications.read"],
+  "providers": [],
+  "migrations": [
+    {
+      "id": "notifications-1.1.0-retention",
+      "version": "1.1.0",
+      "description": "Document the notification retention window",
+      "reversible": true,
+      "operations": [
+        { "kind": "append-line", "path": ".env.example", "line": "NOTIFICATIONS_RETENTION_DAYS=30" }
+      ]
+    }
+  ],
+  "install": [{ "kind": "file", "description": "Notifications module, page and API route", "path": "src/modules/notifications" }],
+  "remove": [{ "kind": "file", "description": "Remove notification files", "path": "src/modules/notifications" }],
+  "extensionPoints": [{ "id": "settings", "description": "Notification preference panels." }],
+  "tests": ["API route responds with an empty list"],
+  "tags": ["core"],
+  "source": { "type": "registry", "registry": "axvora" }
+}

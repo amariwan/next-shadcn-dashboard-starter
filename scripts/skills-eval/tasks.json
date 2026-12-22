@@ -1,0 +1,62 @@
+{
+  "$schema": "https://axvora.dev/schema/skill-eval-tasks.json",
+  "version": 1,
+  "tasks": [
+    {
+      "id": "crm-feature",
+      "title": "Create a CRM feature",
+      "prompt": "Add a CRM contacts feature with a query hook, a contact list and a create form. Use the dashboard feature module conventions, semantic tokens and the public feature index.",
+      "expectedSkills": ["amariwan-shadcn-dashboard", "tanstack-query"],
+      "checks": ["architecture", "types", "a11y", "localization", "design-tokens", "dependencies", "tests"],
+      "dependencyAllowlist": ["@tanstack/react-query", "zod", "next", "react", "react-dom"]
+    },
+    {
+      "id": "analytics-dashboard",
+      "title": "Build an analytics dashboard",
+      "prompt": "Build an analytics overview with metric cards, a chart panel and an empty state. Keep hierarchy clear, use chart tokens and avoid decorative gradients.",
+      "expectedSkills": ["amariwan-shadcn-dashboard", "no-ai-design-slop"],
+      "checks": ["architecture", "a11y", "design-tokens", "dependencies"],
+      "dependencyAllowlist": ["recharts", "next", "react", "react-dom"]
+    },
+    {
+      "id": "accessible-data-table",
+      "title": "Implement an accessible data table",
+      "prompt": "Implement a sortable users table with a caption, column headers, keyboard focus and an empty state. Use the existing table primitives.",
+      "expectedSkills": ["amariwan-shadcn-dashboard", "web-design-guidelines"],
+      "checks": ["architecture", "types", "a11y", "design-tokens"],
+      "dependencyAllowlist": ["@tanstack/react-table", "next", "react", "react-dom"]
+    },
+    {
+      "id": "localized-settings-form",
+      "title": "Create a localized settings form",
+      "prompt": "Create a settings form with labeled fields, validation and next-intl messages. No hardcoded user-facing strings.",
+      "expectedSkills": ["amariwan-shadcn-dashboard", "tanstack-form"],
+      "checks": ["types", "a11y", "localization", "design-tokens", "tests"],
+      "dependencyAllowlist": ["@tanstack/react-form", "next-intl", "zod", "next", "react", "react-dom"]
+    },
+    {
+      "id": "reusable-theme",
+      "title": "Add a reusable theme",
+      "prompt": "Add a dashboard theme using the existing token contract: light and dark blocks, @theme inline mappings, fonts, radius and shadows.",
+      "expectedSkills": ["amariwan-shadcn-dashboard"],
+      "checks": ["theme-tokens", "design-tokens"],
+      "dependencyAllowlist": []
+    },
+    {
+      "id": "audit-flawed-interface",
+      "title": "Audit an intentionally flawed interface",
+      "prompt": "Audit this dashboard screen for design slop, accessibility and hierarchy problems. Return evidence-backed findings with priorities and no numeric taste score.",
+      "expectedSkills": ["audit-ai-design-slop", "no-ai-design-slop"],
+      "checks": ["audit-report"],
+      "dependencyAllowlist": []
+    },
+    {
+      "id": "accessible-motion",
+      "title": "Implement accessible motion",
+      "prompt": "Add a card entrance and a popover micro-interaction. Respect reduced motion, animate transform and opacity only, and use tokenized durations.",
+      "expectedSkills": ["animation-systems"],
+      "checks": ["motion", "design-tokens"],
+      "dependencyAllowlist": ["motion", "react", "react-dom"]
+    }
+  ]
+}

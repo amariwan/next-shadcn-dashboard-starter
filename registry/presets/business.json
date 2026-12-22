@@ -1,0 +1,7 @@
+{
+  "name": "business",
+  "title": "Business application",
+  "description": "Auth, workspaces, kanban and billing for internal tools.",
+  "modules": ["dashboard", "auth", "workspaces", "kanban", "billing"],
+  "appConfig": { "extensions": {} }
+}

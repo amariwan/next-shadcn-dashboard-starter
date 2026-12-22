@@ -63,6 +63,26 @@
       "selectLanguage": "Seleccionar idioma"
     }
   },
+  "table": {
+    "view": "Ver",
+    "toggleColumns": "Alternar columnas",
+    "searchColumns": "Buscar columnas...",
+    "noColumnsFound": "No se encontraron columnas.",
+    "ascending": "Ascendente",
+    "descending": "Descendente",
+    "addAscending": "Añadir ascendente",
+    "addDescending": "Añadir descendente",
+    "clearSort": "Borrar orden",
+    "hideColumn": "Ocultar columna",
+    "sortAndHideOptions": "Opciones de orden y ocultación para {column}",
+    "firstPage": "Primera página",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "lastPage": "Última página",
+    "from": "Desde",
+    "to": "Hasta",
+    "clear": "Limpiar"
+  },
   "nav": {
     "dashboard": "Panel de control",
     "overview": "Visión general",
@@ -185,7 +205,10 @@
     "markAllAsRead": "Marcar todo como leído",
     "noNotifications": "No hay notificaciones todavía.",
     "unread": "No leídas",
-    "all": "Todas"
+    "all": "Todas",
+    "read": "Leídas",
+    "new": "nuevas",
+    "markAsRead": "Marcar como leída"
   },
   "profile": {
     "title": "Perfil",

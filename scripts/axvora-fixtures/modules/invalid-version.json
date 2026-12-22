@@ -1,0 +1,13 @@
+{
+  "id": "fixture-invalid",
+  "version": "1",
+  "kind": "feature",
+  "name": "Fixture invalid",
+  "description": "Invalid version on purpose",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  }
+}

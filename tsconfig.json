@@ -38,5 +38,11 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "scripts/arch-fixtures", "scripts/lint-fixtures"]
+  "exclude": [
+    "node_modules",
+    "scripts/arch-fixtures",
+    "scripts/lint-fixtures",
+    "scripts/axvora/templates",
+    "registry"
+  ]
 }

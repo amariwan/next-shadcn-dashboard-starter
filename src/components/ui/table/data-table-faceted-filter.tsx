@@ -1,7 +1,8 @@
 'use client';
 
 import type { Option } from '@/types/data-table';
-import type { Column } from '@tanstack/react-table';
+import type { AppColumn } from '@/types/data-table';
+import type { RowData } from '@tanstack/react-table';
 import { Icons } from '@/components/icons';
 
 import { Badge } from '@/components/ui/badge';
@@ -19,21 +20,23 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { CheckIcon } from '@radix-ui/react-icons';
 
-interface DataTableFacetedFilterProps<TData, TValue> {
-  column?: Column<TData, TValue>;
+interface DataTableFacetedFilterProps<TData extends RowData, TValue> {
+  column?: AppColumn<TData, TValue>;
   title?: string;
   options: Option[];
   multiple?: boolean;
 }
 
-export function DataTableFacetedFilter<TData, TValue>({
+export function DataTableFacetedFilter<TData extends RowData, TValue>({
   column,
   title,
   options,
   multiple
 }: DataTableFacetedFilterProps<TData, TValue>) {
+  const t = useTranslations('common');
   const [open, setOpen] = React.useState(false);
 
   const columnFilterValue = column?.getFilterValue();
@@ -74,21 +77,15 @@ export function DataTableFacetedFilter<TData, TValue>({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant='outline' size='sm' className='border-dashed'>
-          {selectedValues?.size > 0 ? (
-            <button
-              type='button'
-              aria-label={`Clear ${title} filter`}
-              onClick={onReset}
-              className='focus-visible:ring-ring rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-1 focus-visible:outline-none'
-            >
-              <Icons.xCircle />
-            </button>
-          ) : (
-            <Icons.plusCircle />
-          )}
+        <Button
+          variant='outline'
+          size='sm'
+          aria-label={title}
+          className='h-8 gap-1.5 border-dashed'
+        >
+          {selectedValues.size === 0 && <Icons.plusCircle />}
           {title}
-          {selectedValues?.size > 0 && (
+          {selectedValues.size > 0 && (
             <>
               <Separator
                 orientation='vertical'
@@ -98,22 +95,22 @@ export function DataTableFacetedFilter<TData, TValue>({
                 {selectedValues.size}
               </Badge>
               <div className='hidden items-center gap-1 lg:flex'>
-                {selectedValues.size > 2 ? (
+                {options
+                  .filter((option) => selectedValues.has(option.value))
+                  .slice(0, 2)
+                  .map((option) => (
+                    <Badge
+                      variant='secondary'
+                      key={option.value}
+                      className='rounded-sm px-1 font-normal'
+                    >
+                      {option.label}
+                    </Badge>
+                  ))}
+                {selectedValues.size > 2 && (
                   <Badge variant='secondary' className='rounded-sm px-1 font-normal'>
-                    {selectedValues.size} selected
+                    +{selectedValues.size - 2}
                   </Badge>
-                ) : (
-                  options
-                    .filter((option) => selectedValues.has(option.value))
-                    .map((option) => (
-                      <Badge
-                        variant='secondary'
-                        key={option.value}
-                        className='rounded-sm px-1 font-normal'
-                      >
-                        {option.label}
-                      </Badge>
-                    ))
                 )}
               </div>
             </>
@@ -124,7 +121,7 @@ export function DataTableFacetedFilter<TData, TValue>({
         <Command>
           <CommandInput placeholder={title} />
           <CommandList className='max-h-full'>
-            <CommandEmpty>No results found.</CommandEmpty>
+            <CommandEmpty>{t('empty.noResultsFound')}</CommandEmpty>
             <CommandGroup className='max-h-[18.75rem] overflow-x-hidden overflow-y-auto'>
               {options.map((option) => {
                 const isSelected = selectedValues.has(option.value);
@@ -141,8 +138,10 @@ export function DataTableFacetedFilter<TData, TValue>({
                     </div>
                     {option.icon && <option.icon />}
                     <span className='truncate'>{option.label}</span>
-                    {option.count && (
-                      <span className='ml-auto font-mono text-xs'>{option.count}</span>
+                    {option.count !== undefined && (
+                      <span className='text-muted-foreground ml-auto font-mono text-xs'>
+                        {option.count}
+                      </span>
                     )}
                   </CommandItem>
                 );
@@ -153,7 +152,7 @@ export function DataTableFacetedFilter<TData, TValue>({
                 <CommandSeparator />
                 <CommandGroup>
                   <CommandItem onSelect={() => onReset()} className='justify-center text-center'>
-                    Clear filters
+                    {t('actions.reset')}
                   </CommandItem>
                 </CommandGroup>
               </>

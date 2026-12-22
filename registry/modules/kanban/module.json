@@ -1,0 +1,42 @@
+{
+  "$schema": "https://axvora.dev/schema/module-manifest.json",
+  "id": "kanban",
+  "version": "1.0.0",
+  "kind": "feature",
+  "name": "Kanban board",
+  "description": "Drag-and-drop task board for internal workflows.",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "requires": ["dashboard"],
+  "optional": [],
+  "capabilities": ["kanban"],
+  "conflicts": [],
+  "exports": ["@/modules/kanban"],
+  "routes": [
+    { "id": "kanban", "path": "/dashboard/kanban", "kind": "page", "requiresAuth": true }
+  ],
+  "navigation": [
+    {
+      "id": "workspace.kanban",
+      "group": "Workspace",
+      "title": "Kanban",
+      "url": "/dashboard/kanban",
+      "icon": "kanban",
+      "order": 30
+    }
+  ],
+  "env": [],
+  "permissions": [],
+  "providers": [],
+  "migrations": [],
+  "install": [{ "kind": "file", "description": "Kanban module and route", "path": "src/modules/kanban" }],
+  "remove": [{ "kind": "file", "description": "Remove kanban files", "path": "src/modules/kanban" }],
+  "extensionPoints": [{ "id": "dashboard.widgets", "description": "Kanban summary widget." }],
+  "tests": ["columns render in order"],
+  "tags": ["productivity"],
+  "source": { "type": "registry", "registry": "axvora" }
+}

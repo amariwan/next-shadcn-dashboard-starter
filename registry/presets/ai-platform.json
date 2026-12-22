@@ -1,0 +1,11 @@
+{
+  "name": "ai-platform",
+  "title": "External-backend AI platform",
+  "description": "Auth, AI assistant and notifications against an external backend.",
+  "modules": ["dashboard", "auth", "ai-chat", "notifications"],
+  "appConfig": {
+    "extensions": {
+      "navigation": [{ "id": "ai.assistant", "value": { "title": "Copilot", "order": 5 } }]
+    }
+  }
+}

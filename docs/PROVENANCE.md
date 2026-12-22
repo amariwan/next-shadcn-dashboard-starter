@@ -18,6 +18,33 @@ records where first-party-ish code came from and which licenses apply.
 - **Registry trust:** every primitive is reviewed in-tree before use. Do not add
   a component by pasting registry output without reading it.
 
+## Data table upstream adaptations
+
+The DataTable surface was audited against the upstream projects below. The
+full feature matrix and decisions are in `docs/DATA-TABLE-UPSTREAM-AUDIT.md`.
+Only logic was adapted into this repository's own components; no upstream
+application or complete registry was copied.
+
+- **tablecn** (`sadmann7/tablecn`, revision
+  `602dbfaa1cb9b3d70781183b72e522f3e513781d`, MIT, Copyright (c) 2024 Sadman
+  Sakib): multi-sort behavior in the column header, row-header semantics,
+  Escape selection clearing, visible-selection action-bar gating, pinned-cell
+  state backgrounds, page clamping and page resets in the data-table hook.
+- **DiceUI** (`sadmann7/diceui`, revision
+  `2964ab06a73a244787e94a4d96f1d69ef7259a83`, MIT, Copyright (c) 2024 Sadman
+  Sakib): documentation and the Radix-variant reference for the same
+  components. No file was copied wholesale.
+- **TanStack Table** (`@tanstack/react-table` / `@tanstack/table-core` 9.3.4,
+  MIT): the installed table engine. Native APIs such as `functionalUpdate`,
+  `getCanMultiSort`, `getSortIndex`, `setSorting` and the feature-slot row
+  models are used directly rather than reimplemented.
+- **nuqs** (`47ng/nuqs` 2.10.3, MIT): URL state. Retained; no new adapter.
+
+Local modifications: components were rewritten to the repository's
+`AppTableFeatures` feature set, `AppTable`/`AppColumn` aliases, shadcn/Radix
+primitives, Tabler icons, next-intl messages, and strict TypeScript. Upstream
+English defaults and Base UI dependencies were not imported.
+
 ## Runtime and build dependencies
 
 Licenses are checked automatically by `bun run licenses:check`
@@ -68,6 +95,13 @@ scripts blocked, and both modules loaded afterwards.
 ## Assets and data
 
 - `caniuse-lite`: CC-BY-4.0 browser-support data (attribution retained).
+
+## Agent skill instructions
+
+Adapted agent skill instructions from MengTo/Skills (MIT, Copyright (c) 2026
+Meng To) are recorded in `docs/AGENT-SKILLS.md`, including the pinned revision,
+local modifications and update procedure. Their MIT terms match the permissive
+license obligations above: retain the copyright and permission notice.
 
 ## Fonts and images
 

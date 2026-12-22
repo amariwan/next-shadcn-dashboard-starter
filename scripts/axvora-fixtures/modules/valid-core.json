@@ -1,0 +1,14 @@
+{
+  "id": "fixture-core",
+  "version": "1.0.0",
+  "kind": "feature",
+  "name": "Fixture core",
+  "description": "Valid base fixture",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "capabilities": ["core"]
+}

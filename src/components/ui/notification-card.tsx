@@ -27,25 +27,25 @@ export interface NotificationCardProps {
   onAction?: (notificationId: string, actionId: string, actionType: ActionType) => void;
   loadingActionId?: string;
   className?: string;
+  locale?: string;
+  markAsReadLabel?: string;
 }
 
-const formatDate = (date: string | Date): string => {
+const formatDate = (date: string | Date, locale = 'en'): string => {
   const d = new Date(date);
   const now = new Date();
   const diffMs = now.getTime() - d.getTime();
   const diffMins = Math.floor(diffMs / (1000 * 60));
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 
-  if (diffMins < 1) return 'Just now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffMins < 1) return relative.format(0, 'second');
+  if (diffMins < 60) return relative.format(-diffMins, 'minute');
+  if (diffHours < 24) return relative.format(-diffHours, 'hour');
+  if (diffDays < 7) return relative.format(-diffDays, 'day');
 
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric'
-  });
+  return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(d);
 };
 
 const getActionIcon = (actionType: ActionType) => {
@@ -74,14 +74,16 @@ export const NotificationCard: FC<NotificationCardProps> = ({
   onMarkAsRead,
   onAction,
   loadingActionId,
-  className
+  className,
+  locale = 'en',
+  markAsReadLabel = 'Mark as read'
 }) => {
   const isUnread = status === 'unread';
 
   return (
     <div
       className={cn(
-        'group relative w-full rounded-2xl transition-all',
+        'group relative w-full rounded-2xl transition-colors',
         isUnread ? 'bg-muted' : 'bg-muted/40',
         className
       )}
@@ -100,7 +102,12 @@ export const NotificationCard: FC<NotificationCardProps> = ({
               >
                 {title}
               </h3>
-              {isUnread && <div className='h-1.5 w-1.5 flex-shrink-0 rounded-full bg-sky-500' />}
+              {isUnread && (
+                <div
+                  aria-hidden='true'
+                  className='bg-primary h-1.5 w-1.5 flex-shrink-0 rounded-full'
+                />
+              )}
             </div>
 
             {/* Description */}
@@ -121,9 +128,10 @@ export const NotificationCard: FC<NotificationCardProps> = ({
               onClick={() => onMarkAsRead(id)}
               className={cn(
                 'rounded-lg p-1.5 transition-colors',
-                'text-muted-foreground hover:bg-accent hover:text-foreground'
+                'text-muted-foreground hover:bg-accent hover:text-foreground',
+                'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none'
               )}
-              aria-label='Mark as read'
+              aria-label={markAsReadLabel}
             >
               <Icons.check size={16} />
             </button>
@@ -147,6 +155,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
                     onClick={() => onAction?.(id, action.id, action.type)}
                     className={cn(
                       'flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-normal transition',
+                      'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
                       action.style === 'primary'
                         ? 'bg-primary/10 text-primary hover:bg-primary/20'
                         : action.style === 'danger'
@@ -177,7 +186,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
           {/* Timestamp */}
           {createdAt && (
             <span className='text-muted-foreground/60 inline-block text-[11px]'>
-              {formatDate(createdAt)}
+              {formatDate(createdAt, locale)}
             </span>
           )}
         </div>

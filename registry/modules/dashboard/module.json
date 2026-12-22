@@ -1,0 +1,54 @@
+{
+  "$schema": "https://axvora.dev/schema/module-manifest.json",
+  "id": "dashboard",
+  "version": "1.0.0",
+  "kind": "feature",
+  "name": "Dashboard shell",
+  "description": "Authenticated dashboard layout and overview page.",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "requires": [],
+  "optional": [],
+  "capabilities": ["dashboard"],
+  "conflicts": [],
+  "exports": ["@/modules/dashboard"],
+  "routes": [
+    { "id": "shell", "path": "/dashboard", "kind": "layout", "requiresAuth": true },
+    { "id": "overview", "path": "/dashboard/overview", "kind": "page", "requiresAuth": true }
+  ],
+  "navigation": [
+    {
+      "id": "dashboard.overview",
+      "group": "Overview",
+      "title": "Dashboard",
+      "url": "/dashboard/overview",
+      "icon": "dashboard",
+      "order": 10
+    }
+  ],
+  "env": [],
+  "permissions": [],
+  "providers": [],
+  "migrations": [],
+  "install": [{ "kind": "file", "description": "Dashboard shell, layout and overview route", "path": "src/modules/dashboard" }],
+  "remove": [{ "kind": "file", "description": "Remove dashboard module files", "path": "src/modules/dashboard" }],
+  "extensionPoints": [
+    {
+      "id": "dashboard.widgets",
+      "description": "Register overview widgets by id.",
+      "contract": "AxvoraDashboardWidget"
+    },
+    {
+      "id": "dashboard.routes",
+      "description": "Add dashboard routes.",
+      "contract": "RouteContribution"
+    }
+  ],
+  "tests": ["routes render", "navigation contribution is stable"],
+  "tags": ["core"],
+  "source": { "type": "registry", "registry": "axvora" }
+}

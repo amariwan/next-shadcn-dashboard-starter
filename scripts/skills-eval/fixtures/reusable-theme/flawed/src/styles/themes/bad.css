@@ -1,0 +1,10 @@
+[data-theme='bad'] {
+  --background: #fff;
+  --foreground: #111;
+  --color-background: var(--background);
+  --color-primary: var(--primary);
+}
+
+.card {
+  @apply bg-[#8b5cf6] p-[13px];
+}

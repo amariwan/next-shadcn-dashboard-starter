@@ -18,7 +18,7 @@ The analytics dashboard at `/dashboard/overview` uses **Next.js parallel routes*
 **File structure:**
 
 ```
-src/app/dashboard/overview/
+src/app/[locale]/dashboard/overview/
 ├── layout.tsx              # Composes all slots into a grid
 ├── @area_stats/
 │   ├── page.tsx            # Async server component (fetches data)
@@ -366,7 +366,7 @@ export function LineGraph() {
 ### 3. Create parallel route slot
 
 ```
-src/app/dashboard/overview/@line_stats/
+src/app/[locale]/dashboard/overview/@line_stats/
 ├── page.tsx     → async, fetches data, returns <LineGraph />
 ├── loading.tsx  → returns <LineGraphSkeleton />
 ├── error.tsx    → error alert
@@ -383,7 +383,7 @@ export default function Default() {
 
 ### 4. Add slot to layout
 
-Update `src/app/dashboard/overview/layout.tsx`:
+Update `src/app/[locale]/dashboard/overview/layout.tsx`:
 
 ```tsx
 export default function OverviewLayout({

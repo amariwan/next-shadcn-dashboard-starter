@@ -1,0 +1,7 @@
+{
+  "name": "minimal",
+  "title": "Minimal public app",
+  "description": "Dashboard only, no authentication or backend.",
+  "modules": ["dashboard"],
+  "appConfig": { "extensions": {} }
+}

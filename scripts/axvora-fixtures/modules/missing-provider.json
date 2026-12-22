@@ -1,0 +1,14 @@
+{
+  "id": "fixture-provider",
+  "version": "1.0.0",
+  "kind": "feature",
+  "name": "Fixture provider",
+  "description": "Requires a provider nobody supplies",
+  "foundation": {
+    "name": "next-shadcn-dashboard-starter",
+    "compatibleRange": "^1.0.0",
+    "framework": "next",
+    "router": "app-router"
+  },
+  "providers": ["imaginary-provider"]
+}

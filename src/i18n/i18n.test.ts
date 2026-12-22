@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import * as fs from 'fs';
 import * as path from 'path';
-import { routing, locales, defaultLocale, localeNames } from './routing';
+import { routing, locales, defaultLocale, localeNames, getLocaleDirection } from './routing';
 
 function extractPlaceholders(str: string): string[] {
   const matches = str.match(/\{[a-zA-Z0-9_]+\}/g) ?? [];
@@ -25,6 +25,15 @@ describe('i18n Configuration & Routing', () => {
       expect(meta.nativeName).toBeTruthy();
       expect(meta.flag).toBeTruthy();
     }
+  });
+
+  it('derives text direction from the locale', () => {
+    expect(getLocaleDirection('en')).toBe('ltr');
+    expect(getLocaleDirection('de-DE')).toBe('ltr');
+    expect(getLocaleDirection('uk')).toBe('ltr');
+    expect(getLocaleDirection('ar')).toBe('rtl');
+    expect(getLocaleDirection('ar-EG')).toBe('rtl');
+    expect(getLocaleDirection('he')).toBe('rtl');
   });
 
   it('defines localized pathnames for key dashboard routes', () => {

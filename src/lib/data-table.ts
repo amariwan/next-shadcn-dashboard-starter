@@ -1,28 +1,29 @@
 import type { ExtendedColumnFilter, FilterOperator, FilterVariant } from '@/types/data-table';
-import type { Column } from '@tanstack/react-table';
+import type { AppColumn } from '@/types/data-table';
+import type { RowData } from '@tanstack/react-table';
 
 import { dataTableConfig } from '@/config/data-table';
 
-export function getCommonPinningStyles<TData>({
-  column
+export function getCommonPinningStyles<TData extends RowData>({
+  column,
+  showBoundary = true
 }: {
-  column: Column<TData>;
+  column: AppColumn<TData>;
+  showBoundary?: boolean;
 }): React.CSSProperties {
   const isPinned = column.getIsPinned();
-  const isLastLeftPinnedColumn = isPinned === 'left' && column.getIsLastColumn('left');
-  const isFirstRightPinnedColumn = isPinned === 'right' && column.getIsFirstColumn('right');
+  const isLastStartPinnedColumn = isPinned === 'start' && column.getIsLastColumn('start');
+  const isFirstEndPinnedColumn = isPinned === 'end' && column.getIsFirstColumn('end');
 
   return {
-    boxShadow: isLastLeftPinnedColumn
-      ? '-5px 0 5px -5px var(--border) inset'
-      : isFirstRightPinnedColumn
-        ? '5px 0 5px -5px var(--border) inset'
-        : undefined,
-    left: isPinned === 'left' ? `${column.getStart('left')}px` : undefined,
-    right: isPinned === 'right' ? `${column.getAfter('right')}px` : undefined,
+    borderInlineEnd:
+      showBoundary && isLastStartPinnedColumn ? '1px solid var(--border)' : undefined,
+    borderInlineStart:
+      showBoundary && isFirstEndPinnedColumn ? '1px solid var(--border)' : undefined,
+    insetInlineStart: isPinned === 'start' ? `${column.getStart('start')}px` : undefined,
+    insetInlineEnd: isPinned === 'end' ? `${column.getAfter('end')}px` : undefined,
     position: isPinned ? 'sticky' : 'relative',
-    background: isPinned ? 'var(--background)' : undefined,
-    width: column.getSize(),
+    width: column.columnDef.meta?.grow === true ? undefined : column.getSize(),
     zIndex: isPinned ? 1 : 0
   };
 }

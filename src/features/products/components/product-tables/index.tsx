@@ -36,10 +36,11 @@ export function ProductTable() {
     data: data.products,
     columns,
     pageCount,
+    rowCount: data.total_products,
     shallow: true,
     debounceMs: 500,
     initialState: {
-      columnPinning: { right: ['actions'] }
+      columnPinning: { start: [], end: ['actions'] }
     }
   });
 
